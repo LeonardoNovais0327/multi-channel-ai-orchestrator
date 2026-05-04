@@ -1,0 +1,86 @@
+service: project-m
+
+custom:
+  project: ${self:service}
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: python3.11
+  region: ${opt:region, 'us-east-1'}
+  stage: ${opt:stage, 'dev'}
+  # Important: Connect Lambda to the Private VPC Subnets
+  vpc:
+    securityGroupIds:
+      - ${ssm:/${self:custom.project}/${self:provider.stage}/security_groups, ''}
+    subnetIds:
+      - ${ssm:/${self:custom.project}/${self:provider.stage}/subnets/private, ''}
+  
+  # Connect to the HTTP API created by Terraform
+  httpApi:
+    id: ${ssm:/${self:custom.project}/${self:provider.stage}/api_gateway_id, ''}
+
+  # Global IAM Permissions. Allows processor to delete from SQS, and listeners to publish to SNS.
+  iamRoleStatements:
+    - Effect: Allow
+      Action:
+        - 'sns:Publish'
+        - 'sqs:*'
+      Resource: '*'
+      
+  # Example configuration for Datadog or Sentry could go here
+
+# Plugins used by the framework (similar to serverless-esbuild in node)
+plugins:
+  - serverless-python-requirements
+  - serverless-prune-plugin
+  - serverless-offline
+
+custom:
+  prune:
+    automatic: true
+    number: 5
+  pythonRequirements:
+    dockerizePip: non-linux # Standard for compiling python packages with C dependencies on a Mac
+    layer: true
+
+functions:
+  # ====================================
+  # LISTENERS (API GATEWAY)
+  # ====================================
+  whatsappWebhookHandler:
+    handler: handlers.listeners.listenerMetaWhatsapp.post_handler
+    timeout: 10
+    events:
+      - httpApi:
+          path: /meta/wa-webhook
+          method: post
+
+  whatsappWebhookVerificationHandler:
+    handler: handlers.listeners.listenerMetaWhatsapp.get_handler
+    timeout: 10
+    events:
+      - httpApi:
+          path: /meta/wa-webhook
+          method: get
+
+  websocketWebhookHandler:
+    handler: handlers.listeners.listenerwebsocket.handler
+    timeout: 10
+    events:
+      - httpApi:
+          path: /custom/ws-webhook
+          method: post
+
+  # ====================================
+  # PROCESSORS (SQS)
+  # ====================================
+  processMessage:
+    handler: handlers.messageProcessor.process_message
+    timeout: 120
+    events:
+      - sqs:
+          arn: ${ssm:/${self:custom.project}/${self:provider.stage}/received_message_queue_arn}
+          batchSize: 10
+          functionResponseType: ReportBatchItemFailures
