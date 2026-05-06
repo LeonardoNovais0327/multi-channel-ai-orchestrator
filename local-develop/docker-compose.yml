@@ -11,14 +11,34 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  db-migrate:
+    image: python:3.11-slim
+    depends_on:
+      db:
+        condition: service_healthy
+    working_dir: /app
+    volumes:
+      - "../:/app"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/project_m
+    command: >
+      sh -c "pip install -q alembic sqlalchemy psycopg2-binary &&
+             alembic upgrade head &&
+             echo 'Database schema synced.'"
 
   localstack:
-    image: localstack/localstack:latest
+    image: localstack/localstack:3
     ports:
       - "4566:4566"
       - "4510-4559:4510-4559"
     environment:
-      - SERVICES=sqs,sns
+
       - DEBUG=${DEBUG:-0}
       - DOCKER_HOST=unix:///var/run/docker.sock
       - AWS_DEFAULT_REGION=us-east-1
@@ -27,6 +47,33 @@ services:
     volumes:
       - "./init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh"
       - "/var/run/docker.sock:/var/run/docker.sock"
+
+  serverless:
+    image: nikolaik/python-nodejs:python3.11-nodejs20
+    working_dir: /app/src/chatbot
+    ports:
+      - "3000:3000"
+    volumes:
+      - "../:/app"
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-project_m}
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/project_m
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+      - RECIEVE_MESSAGE_SNS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:webhook-topic
+    command: >
+      sh -c "npm install &&
+             pip install -r /app/requirements.txt &&
+             npx serverless offline --host 0.0.0.0"
+    depends_on:
+      db:
+        condition: service_healthy
+      localstack:
+        condition: service_started
 
 volumes:
   pgdata:
