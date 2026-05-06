@@ -1,28 +1,25 @@
+import uuid
 from datetime import datetime
-from typing import Optional, Dict, Any
+from typing import Optional
 from pydantic import BaseModel, Field, ConfigDict
 
-class AffiliateStatus(BaseModel):
-    lastIdentification: datetime
 
 class UserProps(BaseModel):
     model_config = ConfigDict(extra="allow")
-
-    messagingIdentifier: Optional[str]
+    messagingIdentifier: Optional[str] = None
     originalIdentifier: Optional[str] = None
-    
     externalContactId: Optional[str] = None
-    salesUserId: Optional[str]
+    salesUserId: Optional[str] = None
+
 
 class User(BaseModel):
-    id: str
-    partnerId: str
-    partnerName: Optional[str] = None
+    model_config = ConfigDict(populate_by_name=True)
+    id: uuid.UUID
     name: Optional[str] = None
     email: Optional[str] = None
-    phoneNumber: Optional[str] = None
-    createdAt: datetime
-    updatedAt: datetime
-    deletedAt: Optional[datetime] = None
-    bannedAt: Optional[datetime] = None
-    props: UserProps
+    phoneNumber: Optional[str] = Field(default=None, alias="phone_number")
+    companyId: Optional[uuid.UUID] = Field(default=None, alias="company_id")
+    companyName: Optional[str] = None
+    props: UserProps = UserProps()
+    bannedAt: Optional[datetime] = Field(default=None, alias="banned_at")
+    deletedAt: Optional[datetime] = Field(default=None, alias="deleted_at")

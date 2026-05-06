@@ -1,14 +1,20 @@
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Dict, Any, Optional
+import uuid
+from datetime import datetime
+from typing import Optional
+from pydantic import BaseModel, ConfigDict
 
-class Chat(BaseModel):
-    id: str
-    instance_id: str
-    user_id: str
-    current_desk_ticket: Optional[str]
-    props: Optional[ChatProps]
 
 class ChatProps(BaseModel):
     model_config = ConfigDict(extra="allow")
-    deal_id: Optional[str] = Field(default=None, alias="dealId")
-    current_agent: Optional[str] = Field(default=None, alias="currentAgent")
+    deal_id: Optional[str] = None
+    current_agent: Optional[str] = None
+
+
+class Chat(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    id: uuid.UUID
+    instance_id: uuid.UUID
+    contact_id: uuid.UUID
+    status: str = "Open"
+    last_message: Optional[datetime] = None
+    props: ChatProps = ChatProps()

@@ -1,5 +1,5 @@
 from typing import List, Dict, Optional
-from src.shared.db import DBType
+from src.shared.db.db_adapter import DBType
 from src.core.tools.mcp_client import MCPServerConnection
 from src.core.tools.local import LOCAL_TOOLS
 

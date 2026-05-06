@@ -14,7 +14,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
         logger.error({"msg": "No message found in context"})
         raise ValueError("No message found in context")
 
-    if message.actor == 'system':
+    if message.role == 'system':
         botMessagingId = message.origin
         contactIdentification = message.destiny
     else:
@@ -34,7 +34,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
             "msg": "Instance and attendant identified successfully",
             "botMessagingId": botMessagingId,
             "contactIdentification": contactIdentification,
-            "actor": message.actor,
+            "role": message.role,
             "instance_id": str(ctx.instance.id),
             "isAttendant": ctx.isAttendant
         })

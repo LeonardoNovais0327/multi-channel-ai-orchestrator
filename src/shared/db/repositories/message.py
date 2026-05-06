@@ -30,7 +30,7 @@ class MessageRepository:
             q_insert,
             message["id"],
             chat_id,
-            message.get("actor", "user"),
+            message.get("role", "user"),
             message.get("from", ""),
             message.get("to", ""),
             message.get("content", ""),

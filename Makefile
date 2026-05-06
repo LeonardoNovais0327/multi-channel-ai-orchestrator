@@ -6,6 +6,9 @@ up:
 down:
 	$(MAKE) -C local-develop down
 
+migrate:
+	$(MAKE) -C local-develop migrate
+
 init:
 	$(MAKE) -C local-develop init
 
@@ -27,4 +30,4 @@ run-test:
 restart:
 	$(MAKE) -C local-develop restart
 
-.PHONY: up down init apply generate-env serverless-offline run run-test restart
+.PHONY: up down init apply generate-env serverless-offline run run-test restart migrate

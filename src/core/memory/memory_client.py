@@ -1,6 +1,6 @@
 from src.shared.models.message import Message
 from typing import List, Dict, Any
-from src.shared.db import DBType
+from src.shared.db.db_adapter import DBType
 
 class MemoryClient:
     def __init__(self, chat_id: str, user_id: str, pgdb: DBType):
@@ -50,7 +50,7 @@ class MemoryClient:
             fragment = chat_messages
 
         for msg in fragment:
-            message_dict = {"role": msg.actor, "content": msg.content}
+            message_dict = {"role": msg.role, "content": msg.content}
 
             memory.append(message_dict)
             

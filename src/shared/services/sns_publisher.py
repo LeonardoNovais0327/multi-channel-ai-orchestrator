@@ -11,7 +11,7 @@ def broadcast_message(message: Message):
     client = boto3.client(
         "sns",
         endpoint_url=os.getenv("AWS_ENDPOINT_URL"),
-        region_name=os.getenv("AWS_REGION", "us-east-1"),
+        region_name=os.getenv("AWS_REGION", "us-east-1")
     )
     topic_arn = os.getenv("RECIEVE_MESSAGE_SNS_TOPIC_ARN")
 
@@ -20,7 +20,7 @@ def broadcast_message(message: Message):
 
     response = client.publish(
         TopicArn=topic_arn,
-        Message=message.model_dump_json(),
-        MessageGroupId=message.metadata["#uniqueId"] or str(message.id),
+        Message=message.model_dump_json(by_alias=True),
+        # MessageGroupId=message.metadata.unique_id or str(message.id),
     )
     logger.info({"msg": "SNS notification published", "message_id": response.get("MessageId")})

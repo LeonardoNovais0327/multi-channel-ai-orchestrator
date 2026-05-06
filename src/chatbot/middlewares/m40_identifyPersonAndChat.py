@@ -19,7 +19,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
         logger.error("No instance found in context")
         raise ValueError("No instance found in context")
     
-    if message.actor == "system":
+    if message.role == "system":
         person_identifier = message.destiny
     else:
         person_identifier = message.destiny
@@ -32,7 +32,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
     userRepo = UserRepository(ctx.pgdb)
     chatRepo = ChatRepository(ctx.pgdb)
     try:
-        user = await userRepo.find_or_create_user(person_identifier, instance.partner_id, original_identifier)
+        user = await userRepo.find_or_create_user(person_identifier, instance.company_id, original_identifier)
         logger.append_keys(user_id=str(user.id))
         chat = await chatRepo.find_or_create_chat(user.id, instance.id)
 
@@ -50,7 +50,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
             "chat_id": str(ctx.chat.id),
             "person_identifier": person_identifier, 
             "original_identifier": original_identifier,
-            "actor": message.actor,
+            "role": message.role,
             "is_from_desk": is_from_desk
         })
 

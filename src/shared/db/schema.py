@@ -1,4 +1,4 @@
-from sqlalchemy import MetaData, Table, Column, String, DateTime, Boolean, Text, ForeignKey, event, DDL
+from sqlalchemy import MetaData, Table, Column, String, DateTime, Boolean, Text, ForeignKey, event, DDL, text, func
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 
 metadata = MetaData()
@@ -8,12 +8,12 @@ def timestamp_columns():
         Column("created_at", 
             DateTime, 
             nullable=False,
-            server_default='NOW()'
+            server_default=func.now()
         ),
         Column("updated_at", 
             DateTime, 
             nullable=False, 
-            server_default='NOW()'
+            server_default=func.now()
         ),
     ]
 
@@ -21,7 +21,8 @@ def timestamp_columns():
 instances = Table(
     "instances",
     metadata,
-    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
+    Column("name", String(255), nullable=False, server_default='Unnamed Instance'),
     Column("company_id", UUID(as_uuid=True), ForeignKey("companies.id"), nullable=False),
     Column("master_prompt", Text, nullable=False, server_default=''),
     Column("props", JSONB, nullable=False, server_default='{}'),
@@ -31,7 +32,7 @@ instances = Table(
 company = Table(
     "companies",
     metadata,
-    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
     Column("name", String(255), nullable=False),
     Column("avatar", String(255), nullable=True),
     Column("props", JSONB, nullable=False, server_default='{}'),
@@ -41,7 +42,7 @@ company = Table(
 channels = Table(
     "channels",
     metadata,
-    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
     Column("company_id", UUID(as_uuid=True), ForeignKey("companies.id"), nullable=False),
     Column("type", String(255), nullable=False), # TODO: Set as ENUM
     Column("provider", String(255), nullable=False), # TODO: Set as ENUM
@@ -53,17 +54,22 @@ channels = Table(
 contacts = Table(
     "contacts",
     metadata,
-    Column("id", UUID(as_uuid=True), primary_key=True),
-    Column("name", String(255), nullable=False),
+    Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
+    Column("name", String(255), nullable=True),
+    Column("email", String(255), nullable=True),
+    Column("phone_number", String(255), nullable=True),
+    Column("company_id", UUID(as_uuid=True), ForeignKey("companies.id"), nullable=True),
     Column("props", JSONB, nullable=False, server_default='{}'),
     Column("memory", JSONB, nullable=False, server_default='{}'),
+    Column("banned_at", DateTime, nullable=True),
+    Column("deleted_at", DateTime, nullable=True),
     *timestamp_columns()
 )
 # Links contacts through different channels (Setting up for latter multi-channel support) have to figure out how to not duplicate contacts
 contacts_identities = Table(
     "contacts_identities",
     metadata,
-    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
     Column("contact_id", UUID(as_uuid=True), ForeignKey("contacts.id"), nullable=False),
     Column("channel_id", UUID(as_uuid=True), ForeignKey("channels.id"), nullable=False),
     Column("external_identifier", String(255), nullable=False),
@@ -73,7 +79,7 @@ contacts_identities = Table(
 chats = Table(
     "chats",
     metadata,
-    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
     Column("instance_id", UUID(as_uuid=True), ForeignKey("instances.id"), nullable=False),
     Column("contact_id", UUID(as_uuid=True), ForeignKey("contacts.id"), nullable=False),
     Column("status", String(255), nullable=False), # TODO: Set as ENUM (Open, Closed, InQueue, Attendant, AttendantClosed)
@@ -85,7 +91,7 @@ chats = Table(
 message = Table(
     "messages",
     metadata,
-    Column("id", UUID(as_uuid=True), primary_key=True),
+    Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
     Column("chat_id", UUID(as_uuid=True), ForeignKey("chats.id"), nullable=False),
     Column("role", String(255), nullable=False), # TODO: Set as ENUM user, assistant, system, tool
     Column("origin", String(255), nullable=False), # From -> Game Store

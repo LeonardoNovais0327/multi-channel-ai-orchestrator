@@ -1,5 +1,4 @@
-from aws_lambda_powertools import Logger, SQSHandler
-from aws_lambda_powertools.middleware_factory import lambda_handler_decorator
+from aws_lambda_powertools import Logger
 
 from src.chatbot.middlewares.config import PIPELINE
 from src.core.models.agent_context import AgentContext

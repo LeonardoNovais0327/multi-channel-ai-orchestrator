@@ -2,16 +2,21 @@
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 POSTGRES_DB=project_m
+POSTGRES_LOCAL=localhost:5433
 AWS_ACCESS_KEY_ID=test
 AWS_SECRET_ACCESS_KEY=test
 AWS_REGION=us-east-1
 
 up:
 	@echo "Iniciando containers..."
-	POSTGRES_USER=$(POSTGRES_USER) POSTGRES_PASSWORD=$(POSTGRES_PASSWORD) POSTGRES_DB=$(POSTGRES_DB) docker compose up --build -d
+	POSTGRES_USER=$(POSTGRES_USER) POSTGRES_PASSWORD=$(POSTGRES_PASSWORD) POSTGRES_DB=$(POSTGRES_DB) POSTGRES_LOCAL=$(POSTGRES_LOCAL) docker compose up --build -d
 
 down:
 	docker compose down -v
+
+migrate:
+	@echo "Rodando db-migrate..."
+	POSTGRES_USER=$(POSTGRES_USER) POSTGRES_PASSWORD=$(POSTGRES_PASSWORD) POSTGRES_DB=$(POSTGRES_DB) POSTGRES_LOCAL=$(POSTGRES_LOCAL) docker compose up --build db-migrate
 
 init:
 	@echo "Aguardando LocalStack iniciar..."
@@ -36,7 +41,7 @@ generate-env:
 	@echo "POSTGRES_USER=$(POSTGRES_USER)" >> ../src/chatbot/.env
 	@echo "POSTGRES_PASSWORD=$(POSTGRES_PASSWORD)" >> ../src/chatbot/.env
 	@echo "POSTGRES_DB=$(POSTGRES_DB)" >> ../src/chatbot/.env
-	@echo "DATABASE_URL=postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@localhost:5432/$(POSTGRES_DB)" >> ../src/chatbot/.env
+	@echo "DATABASE_URL=postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_LOCAL)/$(POSTGRES_DB)" >> ../src/chatbot/.env
 	@echo "AWS_ENDPOINT_URL=http://localhost:4566" >> ../src/chatbot/.env
 	@echo "Arquivo .env gerado com sucesso em src/chatbot/.env."
 
@@ -51,4 +56,4 @@ run: up init apply generate-env
 run-test: run serverless-offline
 restart: down run-test
 
-.PHONY: up down init apply generate-env serverless-offline run run-test restart
+.PHONY: up down init apply generate-env serverless-offline run run-test restart migrate

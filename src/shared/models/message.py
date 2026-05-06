@@ -3,7 +3,14 @@ from typing import Optional, Literal, Union
 
 LLMRole = Literal["system", "user", "assistant", "tool"]
 
+class MessageMetadata(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+    unique_id: Optional[str] = Field(default=None, alias="#uniqueId")
+    tool_call: Optional[str] = Field(default=None, alias="tool_call")
+    message_emitter: Optional[Union[Literal["Human"], LLMRole]] = Field(default=None, alias="message_emitter")
+
 class Message(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
     id: str
     origin: str = Field(alias="from")
     destiny: str = Field(alias="to")
@@ -12,11 +19,4 @@ class Message(BaseModel):
     metadata: MessageMetadata
     actor: LLMRole
     created_at: Optional[str] = Field(default=None, alias="createdAt")
-    
-
-class MessageMetadata(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    unique_id: Optional[str] = Field(default=None, alias="#uniqueId")
-    tool_call: Optional[str] = Field(default=None, alias="tool_call")
-    message_emitter: Optional[Union[Literal["Human"], LLMRole]] = Field(default=None, alias="message_emitter")
     

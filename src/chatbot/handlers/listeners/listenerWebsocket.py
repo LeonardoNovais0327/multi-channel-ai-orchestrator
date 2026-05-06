@@ -23,72 +23,79 @@ def handler(event, context):
         return {"statusCode": 400, "body": "Invalid JSON"}
 
     # Validate required fields
-    required = ["instance_id", "phone_number", "content", "type"]
+    required = ["from", "to", "content", "type"]
     missing = [f for f in required if not payload.get(f)]
     if missing:
         return {"statusCode": 400, "body": f"Missing fields: {', '.join(missing)}"}
 
-    message = {
-        "id": str(uuid.uuid4()),
-        "from": payload["phone_number"],
-        "to": payload["instance_id"],
-        "type": payload["type"],
-        "content": payload["content"],
-        "actor": "user",
-        "metadata": {
-            "channel": "websocket",
-            "name": payload.get("name"),
-        },
-    }
-
-    logger.info({"msg": "Broadcasting websocket message", "message_id": message["id"]})
-    asyncio.run(_process_and_broadcast(message, payload))
+    
+    # logger.info({"msg": "Listener websocket", "event": event})
+    asyncio.run(_process_and_broadcast(payload))
 
     return {"statusCode": 200}
 
 
-async def _process_and_broadcast(message: dict, payload: dict):
+async def _process_and_broadcast(payload: dict):
     pgdb = await get_connection()
+
+    # logger.info({"msg": "Listener websocket", "payload": payload})
+
+    original_person_identifier = str(payload["from"]).split("/")[0]
+    is_attendant = "@desk.msging.net" in original_person_identifier
+    person_identifier = original_person_identifier
+
+    if is_attendant:
+        from urllib.parse import unquote
+        person_identifier = unquote(original_person_identifier.split("@")[0])
+
+    message = {
+        "id": str(uuid.uuid4()),
+        "from": str(payload["from"]),
+        "to": str(payload["to"]),
+        "type": str(payload["type"]),
+        "content": str(payload["content"]),
+        "role": "user" if not is_attendant else "assistant",
+        "metadata": {
+            "instance_id": str(payload.get("metadata", {}).get("instance_id")),
+            "channel": str(payload.get("metadata", {}).get("channel")),
+            "name": str(payload.get("metadata", {}).get("name")),
+            "phone_number": str(payload.get("metadata", {}).get("phone_number")),
+        },
+    }
+    original_identifier = message.get("metadata", {}).get("#tunnel.originator") or person_identifier
+
+    logger.info({"msg": "Broadcasting websocket message", "message_id": message["id"]})
+    # logger.info({"msg": "Broadcasting websocket message", "REMOVE - Message": message, "REMOVE - Payload": payload, "REMOVE - InstanceId": payload["instance_id"], "REMOVE - Phone": payload["phone_number"], "REMOVE - Name": payload["name"], "REMOVE - Type": payload["type"]})
+    
     try:
-        # 0. Resolve person identifier
-        original_person_identifier = message["from"].split("/")[0]
-        is_attendant = "@desk.msging.net" in original_person_identifier
-        person_identifier = original_person_identifier
-
-        if is_attendant:
-            from urllib.parse import unquote
-            person_identifier = unquote(original_person_identifier.split("@")[0])
-
-        original_identifier = message.get("metadata", {}).get("#tunnel.originator") or person_identifier
-
         # Update message actor if attendant
         if is_attendant:
-            message["actor"] = "assistant"
+            message["role"] = "assistant"
 
         # 1. Find instance
         instance_repo = InstanceRepository(pgdb)
         instance = await instance_repo.get_instance_for_contact(
-            bot_id=payload["instance_id"],
+            bot_id=message["metadata"].get("instance_id"),
             contact_id=original_identifier,
             should_skip_phone=True,
         )
         if not instance:
-            logger.error({"msg": "Instance not found", "instance_id": payload["instance_id"]})
+            logger.error({"msg": "Instance not found", "instance_id": message["to"]})
             return
 
         # 2. Find or create person
         user_repo = UserRepository(pgdb)
         user = await user_repo.find_or_create_user(
             identifier=person_identifier,
-            partner_id=instance.partner_id,
+            company_id=instance.company_id,
             original_identifier=original_identifier,
-            extras={"name": payload.get("name"), "phoneNumber": payload["phone_number"]},
+            extras={"name": message["metadata"].get("name"), "phoneNumber": message["metadata"].get("phoneNumber")},
         )
 
         # 3. Find or create open chat
         chat_repo = ChatRepository(pgdb)
         chat = await chat_repo.find_or_create_chat(
-            user_id=user.id,
+            contact_id=user.id,
             instance_id=instance.id,
         )
 
@@ -96,8 +103,10 @@ async def _process_and_broadcast(message: dict, payload: dict):
         message_repo = MessageRepository(pgdb)
         await message_repo.save_message(chat.id, message)
 
-        # 5. Broadcast to SNS → SQS → messageProcessor pipeline
-        broadcast_message(message)
+        # 5. Broadcast to SNS → SQS → messageProcessor pipelin
+        from src.shared.db.mappers import map_message
+        msg_obj = map_message(message)
+        broadcast_message(msg_obj)
 
     finally:
         await pgdb.close()

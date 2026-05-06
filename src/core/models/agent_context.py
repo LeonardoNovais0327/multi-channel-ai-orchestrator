@@ -1,7 +1,7 @@
 from aws_lambda_powertools.utilities.data_classes import SQSRecord
 from typing import Any, Callable, Dict, Optional, List
 from pydantic import BaseModel, ConfigDict
-from src.shared.db import DBType
+from src.shared.db.db_adapter import DBType
 import datetime
 
 from src.shared.models import Chat, Message, Instance, User
