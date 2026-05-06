@@ -84,3 +84,10 @@ local-develop/.pgdata/
 # Agents Skill LLMs Remove later when fixed
 .agents/
 skills-lock.json
+
+# Terraform
+.terraform/
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars

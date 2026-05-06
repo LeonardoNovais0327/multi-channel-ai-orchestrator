@@ -31,9 +31,10 @@ class AgentContext(BaseModel):
     # m60
     existingMessages: Optional[List[Message]] = None
     startedProcessingAt: Optional[datetime] = None
+    # m70
+    chat_messages: Optional[List[Message]] = None
     # m80
     completion: Optional[Completion] = None
-    chat_messages: Optional[List[Message]] = None
 
     
 

@@ -2,7 +2,6 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, Literal, Union
 
 LLMRole = Literal["system", "user", "assistant", "tool"]
-MessageActors = Literal["user", "system", "assistant", "function"]
 
 class Message(BaseModel):
     id: str
@@ -11,7 +10,7 @@ class Message(BaseModel):
     type: str
     content: str
     metadata: MessageMetadata
-    actor: MessageActors
+    actor: LLMRole
     created_at: Optional[str] = Field(default=None, alias="createdAt")
     
 

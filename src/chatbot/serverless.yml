@@ -1,7 +1,30 @@
 service: project-m
+useDotenv: true
 
 custom:
   project: ${self:service}
+  prune:
+    automatic: true
+    number: 5
+  pythonRequirements:
+    dockerizePip: non-linux # Standard for compiling python packages with C dependencies on a Mac
+    layer: true
+  localstack:
+    stages:
+      - dev
+    endpoints:
+      SQS: http://localhost:4566
+      SNS: http://localhost:4566
+      SSM: http://localhost:4566
+    debug: true
+  serverless-offline-sqs:
+    autoCreate: true
+    apiVersion: '2012-11-05'
+    endpoint: http://localhost:4566
+    region: us-east-1
+    accessKeyId: test
+    secretAccessKey: test
+    skipCacheInvalidation: false
 
 frameworkVersion: '3'
 
@@ -36,14 +59,9 @@ plugins:
   - serverless-python-requirements
   - serverless-prune-plugin
   - serverless-offline
-
-custom:
-  prune:
-    automatic: true
-    number: 5
-  pythonRequirements:
-    dockerizePip: non-linux # Standard for compiling python packages with C dependencies on a Mac
-    layer: true
+  - serverless-offline-sqs
+  - serverless-localstack
+  
 
 functions:
   # ====================================
@@ -66,7 +84,7 @@ functions:
           method: get
 
   websocketWebhookHandler:
-    handler: handlers.listeners.listenerwebsocket.handler
+    handler: handlers.listeners.listenerWebsocket.handler
     timeout: 10
     events:
       - httpApi:

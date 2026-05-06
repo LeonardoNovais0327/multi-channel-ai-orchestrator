@@ -1,4 +1,4 @@
-from middlewares.m00_base import AgentContext
+from src.core.models.agent_context import AgentContext
 from aws_lambda_powertools import Logger
 
 logger = Logger()

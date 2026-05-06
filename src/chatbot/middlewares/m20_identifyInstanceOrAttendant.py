@@ -1,7 +1,7 @@
 from aws_lambda_powertools import Logger
 from urllib.parse import unquote
 
-from middlewares.m00_base import AgentContext
+from src.core.models.agent_context import AgentContext
 
 from src.shared.db.repositories.instance import InstanceRepository
 

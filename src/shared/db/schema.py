@@ -25,7 +25,7 @@ instances = Table(
     Column("company_id", UUID(as_uuid=True), ForeignKey("companies.id"), nullable=False),
     Column("master_prompt", Text, nullable=False, server_default=''),
     Column("props", JSONB, nullable=False, server_default='{}'),
-    **timestamp_columns()
+    *timestamp_columns()
 )
 
 company = Table(
@@ -35,7 +35,7 @@ company = Table(
     Column("name", String(255), nullable=False),
     Column("avatar", String(255), nullable=True),
     Column("props", JSONB, nullable=False, server_default='{}'),
-    **timestamp_columns()
+    *timestamp_columns()
 )
 
 channels = Table(
@@ -47,7 +47,7 @@ channels = Table(
     Column("provider", String(255), nullable=False), # TODO: Set as ENUM
     Column("credentials", JSONB, nullable=False, server_default='{}'),
     Column("stamp", Boolean, nullable=False, server_default='true'),
-    **timestamp_columns()
+    *timestamp_columns()
 )
 
 contacts = Table(
@@ -57,7 +57,7 @@ contacts = Table(
     Column("name", String(255), nullable=False),
     Column("props", JSONB, nullable=False, server_default='{}'),
     Column("memory", JSONB, nullable=False, server_default='{}'),
-    **timestamp_columns()
+    *timestamp_columns()
 )
 # Links contacts through different channels (Setting up for latter multi-channel support) have to figure out how to not duplicate contacts
 contacts_identities = Table(
@@ -67,7 +67,7 @@ contacts_identities = Table(
     Column("contact_id", UUID(as_uuid=True), ForeignKey("contacts.id"), nullable=False),
     Column("channel_id", UUID(as_uuid=True), ForeignKey("channels.id"), nullable=False),
     Column("external_identifier", String(255), nullable=False),
-    **timestamp_columns()
+    *timestamp_columns()
 )
 
 chats = Table(
@@ -79,7 +79,7 @@ chats = Table(
     Column("status", String(255), nullable=False), # TODO: Set as ENUM (Open, Closed, InQueue, Attendant, AttendantClosed)
     Column("last_message", DateTime, nullable=True),
     Column("props", JSONB, nullable=False, server_default='{}'),
-    **timestamp_columns()
+    *timestamp_columns()
 )
 
 message = Table(
@@ -97,7 +97,7 @@ message = Table(
     Column("delivered_at", DateTime, nullable=True),
     Column("read_at", DateTime, nullable=True),
     Column("sent_at", DateTime, nullable=True),
-    **timestamp_columns()
+    *timestamp_columns()
 )
 
 # Updated_At TRIGGER

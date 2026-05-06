@@ -65,19 +65,51 @@ We use Docker and LocalStack to emulate the AWS cloud environment and database l
    ```
    *This starts a local PostgreSQL instance and LocalStack (mocking SQS and SNS).*
 
-2. **Environment Variables:**
+2. **Run Database Migrations:**
+   With the Postgres container running, apply the schema to the local database:
+   ```bash
+   # From project root
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m alembic upgrade head
+   ```
+
+   Other useful Alembic commands:
+   ```bash
+   # Generate a new migration from schema changes
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m alembic revision --autogenerate -m "description"
+
+   # Check current migration version
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m alembic current
+
+   # Rollback one migration
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m alembic downgrade -1
+   ```
+
+3. **Environment Variables:**
    Ensure you have a `.env` file in the project root containing your API keys and local connections:
    ```env
    POSTGRES_USER=postgres
    POSTGRES_PASSWORD=postgres
    POSTGRES_DB=project_m
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m
    AWS_ENDPOINT_URL=http://localhost:4566
+   RECIEVE_MESSAGE_SNS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:webhook-topic
    GEMINI_API_KEY=your_key_here
    OPENAI_API_KEY=your_key_here
    ```
 
-3. **Test the Pipeline Locally:**
-   Instead of using the Serverless CLI for local tests, you can directly invoke the Lambda handler to easily attach a debugger (like VS Code or PyCharm). Just create a simple Python runner script that imports your `messageProcessor`, constructs a mock SQS event, and runs the function.
+4. **Start the API Gateway Locally:**
+   ```bash
+   cd src/chatbot
+   npx serverless offline
+   ```
+   *Exposes HTTP endpoints on `http://localhost:3000`.*
+
+5. **Test the Pipeline:**
+   ```bash
+   curl -X POST http://localhost:3000/custom/ws-webhook \
+     -H "Content-Type: application/json" \
+     -d '{"instance_id":"test","phone_number":"5511999999999","name":"Test","content":"Hello!","type":"text/plain"}'
+   ```
 
 ## Deployment
 

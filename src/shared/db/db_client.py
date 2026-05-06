@@ -1,8 +1,10 @@
+from src.shared.db.db_adapter import DBType
 import os
+import asyncpg
 from typing import Any
 
 from asyncpg import Connection
-from src.shared.db import DBType
+
 
 DB_URL = os.getenv("DATABASE_URL")
 

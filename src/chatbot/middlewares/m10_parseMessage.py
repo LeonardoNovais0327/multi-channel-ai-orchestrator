@@ -1,7 +1,7 @@
 import json
 from aws_lambda_powertools import Logger
 
-from src.chatbot.middlewares.m00_base import AgentContext
+from src.core.models.agent_context import AgentContext
 
 logger = Logger()
 

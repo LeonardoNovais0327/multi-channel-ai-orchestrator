@@ -11,3 +11,4 @@ class Chat(BaseModel):
 class ChatProps(BaseModel):
     model_config = ConfigDict(extra="allow")
     deal_id: Optional[str] = Field(default=None, alias="dealId")
+    current_agent: Optional[str] = Field(default=None, alias="currentAgent")

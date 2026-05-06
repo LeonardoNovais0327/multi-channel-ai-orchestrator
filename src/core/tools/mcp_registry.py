@@ -22,13 +22,19 @@ class MCPRegistry:
         for t in tools:
             self.remote_tool_map[t.name] = name
 
-    async def list_enabled_tools(self, instance_config: dict = {}) -> List[dict]:
+    async def list_enabled_tools(
+        self, 
+        instance_id: str,
+        agent_type: str,
+    ) -> List[dict]:
         """Returns unified schema for local and remote tools"""
         tools_list = []
+
+        instance_agent_config = await self.pgdb.get_instance_agent(instance_id, agent_type)
         
         # Local tools schema
         for name, tool_def in self.local_tools.items():
-            if name not in instance_config.get('disabled_features', []):
+            if name not in instance_agent_config.get('disabled_local_tools', []):
                 tools_list.append({
                     "name": tool_def.name,
                     "description": tool_def.description,
@@ -39,11 +45,12 @@ class MCPRegistry:
         for server_name, conn in self.mcp_servers.items():
             mcp_tools = await conn.list_tools()
             for t in mcp_tools:
-                tools_list.append({
-                    "name": t.name,
-                    "description": t.description,
-                    "inputSchema": t.inputSchema
-                })
+                if name not in instance_agent_config.get('enabled_remote_tools', []):
+                    tools_list.append({
+                        "name": t.name,
+                        "description": t.description,
+                        "inputSchema": t.inputSchema
+                    })
                 
         return tools_list
 

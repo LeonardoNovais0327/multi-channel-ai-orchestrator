@@ -45,35 +45,9 @@ services:
       - AWS_ACCESS_KEY_ID=test
       - AWS_SECRET_ACCESS_KEY=test
     volumes:
-      - "./init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh"
       - "/var/run/docker.sock:/var/run/docker.sock"
 
-  serverless:
-    image: nikolaik/python-nodejs:python3.11-nodejs20
-    working_dir: /app/src/chatbot
-    ports:
-      - "3000:3000"
-    volumes:
-      - "../:/app"
-    environment:
-      - POSTGRES_USER=${POSTGRES_USER:-postgres}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-      - POSTGRES_DB=${POSTGRES_DB:-project_m}
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/project_m
-      - AWS_ENDPOINT_URL=http://localstack:4566
-      - AWS_ACCESS_KEY_ID=test
-      - AWS_SECRET_ACCESS_KEY=test
-      - AWS_DEFAULT_REGION=us-east-1
-      - RECIEVE_MESSAGE_SNS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:webhook-topic
-    command: >
-      sh -c "npm install &&
-             pip install -r /app/requirements.txt &&
-             npx serverless offline --host 0.0.0.0"
-    depends_on:
-      db:
-        condition: service_healthy
-      localstack:
-        condition: service_started
+
 
 volumes:
   pgdata:
