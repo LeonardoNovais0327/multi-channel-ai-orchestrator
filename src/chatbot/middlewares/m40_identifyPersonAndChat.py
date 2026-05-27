@@ -8,9 +8,12 @@ logger = Logger()
 
 async def middleware(ctx: AgentContext, next_step: callable):
     logger.append_keys(request_id=ctx.raw_record.get("messageId"))
+    logger.info({"m40-msg": "40-Message identify person and chat started"})
     message = ctx.message
     instance = ctx.instance
     is_from_desk = ctx.isAttendant
+
+    logger.info({"msg": "Message and instance identified successfully", "message": message, "instance": instance, "is_from_desk": is_from_desk})
 
     if not message:
         logger.error("No message found in context")
@@ -19,12 +22,12 @@ async def middleware(ctx: AgentContext, next_step: callable):
         logger.error("No instance found in context")
         raise ValueError("No instance found in context")
     
-    if message.role == "system":
+    if message.actor == "system":
         person_identifier = message.destiny
     else:
-        person_identifier = message.destiny
+        person_identifier = message.origin
         
-    original_identifier = message.metadata.get("#tunnel_originator")
+    original_identifier = message.metadata.tunnel_originator
     
     if is_from_desk:
         person_identifier = person_identifier.split("@")[0]
@@ -36,7 +39,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
         logger.append_keys(user_id=str(user.id))
         chat = await chatRepo.find_or_create_chat(user.id, instance.id)
 
-        if user.banned_at:
+        if user.bannedAt:
             logger.info({"msg": "User is banned. Stopping pipeline.", "user_id": str(user.id)})
             return
 
@@ -44,15 +47,15 @@ async def middleware(ctx: AgentContext, next_step: callable):
         ctx.chat = chat
         ctx.userIdentifier = person_identifier
         ctx.originalIdentifier = original_identifier
-        logger.info({
-            "msg": "Person and chat identified successfully", 
-            "user_id": str(ctx.user.id), 
-            "chat_id": str(ctx.chat.id),
-            "person_identifier": person_identifier, 
-            "original_identifier": original_identifier,
-            "role": message.role,
-            "is_from_desk": is_from_desk
-        })
+        # logger.info({
+        #     "msg": "Person and chat identified successfully", 
+        #     "user_id": str(ctx.user.id), 
+        #     "chat_id": str(ctx.chat.id),
+        #     "person_identifier": person_identifier, 
+        #     "original_identifier": original_identifier,
+        #     "actor": message.actor,
+        #     "is_from_desk": is_from_desk
+        # })
 
     except Exception as e:
         logger.error(f"Error identifying person and chat: {e}")

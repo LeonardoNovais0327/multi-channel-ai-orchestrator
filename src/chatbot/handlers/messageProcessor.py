@@ -35,7 +35,7 @@ async def _async_process_message(event, context):
     }
 
 async def _process_single_record(record, pgdb):
-    ctx = AgentContext(record, pgdb)
+    ctx = AgentContext(raw_record=record, pgdb=pgdb)
     await PIPELINE(ctx)
     
             

@@ -1,5 +1,5 @@
-from aws_lambda_powertools.utilities.data_classes import SQSRecord
-from typing import Any, Callable, Dict, Optional, List
+from aws_lambda_powertools.utilities.data_classes import SNSEvent
+from typing import Any, Callable, Optional, List, Union, Dict
 from pydantic import BaseModel, ConfigDict
 from src.shared.db.db_adapter import DBType
 import datetime
@@ -15,9 +15,9 @@ class AgentContext(BaseModel):
         arbitrary_types_allowed=True
     )
     pgdb: DBType
-    record: SQSRecord
+    raw_record: Union[Dict[str, Any], Any]
     # m10
-    sns_notification: Optional[SNSMessage] = None
+    sns_notification: Optional[SNSEvent] = None
     message: Optional[Message] = None
     # m20
     instance: Optional[Instance] = None
@@ -34,23 +34,11 @@ class AgentContext(BaseModel):
     # m70
     chat_messages: Optional[List[Message]] = None
     # m80
-    completion: Optional[Completion] = None
-
-    
+    completion: Optional[Any] = None
+    # m92
+    replyMessage: Optional[str] = None
 
     existingMessages: Optional[list[Message]] = None
-
-    def __init__(self, raw_record: Dict[str, Any]):
-        self.raw_record = raw_record
-        # Pop by 10-parseMessage
-        self.message = None
-        self.user = None
-        self.session = None
-        self.chat = None
-        self.intent = None
-        self.entities = None
-        self.response = None
-        self.metadata = {}
 
 
 MiddlewareFunc = Callable[[AgentContext, Callable[[AgentContext], Any]], Any]

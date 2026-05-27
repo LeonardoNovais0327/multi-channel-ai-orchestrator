@@ -8,6 +8,7 @@ logger = Logger()
 
 async def middleware(ctx: AgentContext, next_step: callable):
     logger.append_keys(request_id=ctx.raw_record.get("messageId"))
+    logger.info({"m60-msg": "60-Message fetching existing messages started"})
     if ctx.user:
         logger.append_keys(user_id=str(ctx.user.id))
         
@@ -24,10 +25,18 @@ async def middleware(ctx: AgentContext, next_step: callable):
     
     message_repo = MessageRepository(ctx.pgdb)
     try:
-        existing_messages = await message_repo.get_messages_by_chat_id(chat.id)
-        existing_messages_between_user_and_system = [msg for msg in existing_messages if msg.role in ['user', 'assistant']]
-        current_message = [msg for msg in existing_messages if msg.id == message.id or (message.metadata.get("#uniqueId") and msg.metadata.get("#uniqueId") == message.metadata.get("#uniqueId"))]
-        
+        existing_messages = await message_repo.fetch_messages(chat.id)
+        existing_messages_between_user_and_system = [msg for msg in existing_messages if msg.actor in ['user', 'assistant']]
+        current_message = [msg for msg in existing_messages if msg.id == message.id or (message.metadata.unique_id and msg.metadata.unique_id == message.metadata.unique_id)]
+
+        # logger.info({
+        #     "msg": "Current message found in context", 
+        #     "current_id": message.id,
+        #     "existing_messages": existing_messages,
+        #     "existing_messages_between_user_and_system": existing_messages_between_user_and_system,
+        #     "current_message": current_message
+        # })
+
         if not current_message:
             raise ValueError("No current message found in context")
         
@@ -38,11 +47,11 @@ async def middleware(ctx: AgentContext, next_step: callable):
 
         ctx.existingMessages = existing_messages
         ctx.startedProcessingAt = datetime.datetime.now() if hasattr(datetime, "datetime") else datetime.now()
-        logger.info({
-            "msg": "Existing messages fetched and set in context",
-            "chat_id": str(chat.id),
-            "count": len(existing_messages)
-        })
+        # logger.info({
+        #     "msg": "Existing messages fetched and set in context",
+        #     "chat_id": str(chat.id),
+        #     "count": len(existing_messages)
+        # })
     except Exception as e:
         logger.error(f"Error fetching existing messages: {e}")
         raise ValueError(f"Failed to fetch existing messages: {e}")

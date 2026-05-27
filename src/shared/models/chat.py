@@ -13,7 +13,6 @@ class ChatProps(BaseModel):
 class Chat(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
     id: uuid.UUID
-    instance_id: uuid.UUID
     contact_id: uuid.UUID
     status: str = "Open"
     last_message: Optional[datetime] = None

@@ -50,7 +50,7 @@ class MemoryClient:
             fragment = chat_messages
 
         for msg in fragment:
-            message_dict = {"role": msg.role, "content": msg.content}
+            message_dict = {"role": msg.actor, "content": msg.content}
 
             memory.append(message_dict)
             

@@ -73,6 +73,7 @@ contacts_identities = Table(
     Column("contact_id", UUID(as_uuid=True), ForeignKey("contacts.id"), nullable=False),
     Column("channel_id", UUID(as_uuid=True), ForeignKey("channels.id"), nullable=False),
     Column("external_identifier", String(255), nullable=False),
+    Column("company_id", UUID(as_uuid=True), ForeignKey("companies.id"), nullable=False),
     *timestamp_columns()
 )
 
@@ -81,6 +82,7 @@ chats = Table(
     metadata,
     Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
     Column("instance_id", UUID(as_uuid=True), ForeignKey("instances.id"), nullable=False),
+    Column("channel_id", UUID(as_uuid=True), ForeignKey("channels.id"), nullable=False),
     Column("contact_id", UUID(as_uuid=True), ForeignKey("contacts.id"), nullable=False),
     Column("status", String(255), nullable=False), # TODO: Set as ENUM (Open, Closed, InQueue, Attendant, AttendantClosed)
     Column("last_message", DateTime, nullable=True),
