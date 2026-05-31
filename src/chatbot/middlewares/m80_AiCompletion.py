@@ -2,7 +2,7 @@ from pydantic import json_schema
 from aws_lambda_powertools import Logger
 
 from src.core.models.agent_context import AgentContext
-# from src.core.agents.factory import AgentFactory
+from src.core.agents.factory import AgentFactory
 
 logger = Logger()
 
@@ -24,31 +24,42 @@ async def middleware(ctx: AgentContext, next_step: callable):
         raise ValueError("No chat found in context")
     
     try:
-        # agent = await AgentFactory.create_agent(ctx)
-        # response = await agent.run()
+        agent = await AgentFactory.create_agent(ctx)
+        response = await agent.run()
         
-        # ctx.completion = response
-        # ctx.chat_messages.append(response.response.messages)
-
-        from types import SimpleNamespace
-        response = SimpleNamespace(content="Ainda não implementado")
-
         ctx.completion = response
-        from src.shared.models.message import Message, LLMRole, MessageMetadata
-        from typing import Literal
-        mock_message = Message(
-            id="mock_message",
-            origin=ctx.botMessagingId or "bot",
-            destiny=ctx.userIdentifier or "user",
-            actor=LLMRole.assistant,
-            content=response.content,
-            type="text/plain",
-            metadata=MessageMetadata(
-                message_emitter=LLMRole.assistant,
-                tool_call_id=None
+        from src.core.models.core_messages import CoreAssistantMessage
+        from src.shared.models.message import LLMRole
+        if isinstance(response, str):
+            raise ValueError(response)
+            
+        ctx.completion = response
+        ctx.chat_messages.append(
+            CoreAssistantMessage(
+                role=LLMRole.assistant,
+                content=response.content or ""
             )
-        ) 
-        ctx.chat_messages.append(mock_message)
+        )
+
+        # from types import SimpleNamespace
+        # response = SimpleNamespace(content="Ainda não implementado")
+
+        # ctx.completion = response
+        # from src.shared.models.message import Message, LLMRole, MessageMetadata
+        # from typing import Literal
+        # mock_message = Message(
+        #     id="mock_message",
+        #     origin=ctx.botMessagingId or "bot",
+        #     destiny=ctx.userIdentifier or "user",
+        #     actor=LLMRole.assistant,
+        #     content=response.content,
+        #     type="text/plain",
+        #     metadata=MessageMetadata(
+        #         message_emitter=LLMRole.assistant,
+        #         tool_call_id=None
+        #     )
+        # ) 
+        # ctx.chat_messages.append(mock_message)
 
         logger.info({
             "msg": "Completion generated successfully",

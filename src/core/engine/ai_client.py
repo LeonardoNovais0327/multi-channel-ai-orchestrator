@@ -14,7 +14,7 @@ class AiEngine:
         tools,
         memory: str,
     ):
-        logger.info(f"Calling LiteLLM with model: {self.model}, messages: {len(messages)}, tools: {len(tools) if tools else 0}")
+        logger.info(f"Calling LiteLLM with model: {self.model}, tools: {len(tools) if tools else 0}")
         
         # Ensure messages are dicts (LiteLLM expects OpenAI format dicts)
         formatted_messages = [

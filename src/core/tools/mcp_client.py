@@ -1,13 +1,10 @@
+from importlib import metadata
 import json
 from contextlib import AsyncExitStack
 from typing import Any, Callable, Dict, Optional, List
 from pydantic import AnyUrl
-
-try:
-    from mcp import ClientSession, StdioServerParameters
-    from mcp.client.stdio import stdio_client
-except ImportError:
-    pass # Needs `mcp` SDK installed
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
 
 class MCPServerConnection:
     """Wrapper for a single external MCP server"""
@@ -49,8 +46,8 @@ class MCPServerConnection:
         result = await self.session().list_tools()
         return result.tools
 
-    async def call_tool(self, tool_name: str, tool_input: dict):
-        return await self.session().call_tool(tool_name, tool_input)
+    async def call_tool(self, tool_name: str, tool_input: dict, meta: Optional[dict] = None):
+       return await self.session().call_tool(tool_name, tool_input, meta=meta)
 
     async def cleanup(self):
         await self._exit_stack.aclose()

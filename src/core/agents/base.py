@@ -1,29 +1,38 @@
-from src.core.engine.ai_client import AIClient
+from src.core.engine.ai_client import AiEngine
 from src.core.tools.mcp_registry import MCPRegistry
 from src.core.memory.memory_client import MemoryClient
 from src.core.models.agent_context import AgentContext
 
+from aws_lambda_powertools import Logger
+
+logger = Logger()
+
 class BaseAgent:
     def __init__(self, ctx: AgentContext, agent_type: str = "SUPERVISOR"):
         self.ctx = ctx
-        self.ai = AIClient(model=ctx.instance.model)
-        self.mcp= MCPRegistry(ctx.pgdb)
-        self.memory = MemoryClient(ctx.pgdb, ctx.user.id, ctx.chat.id)
+        self.ai = AiEngine(model=ctx.instance.props.model)
+        self.mcp= MCPRegistry(ctx)
+        self.memory = MemoryClient(chat_id=ctx.chat.id, user_id=ctx.user.id, pgdb=ctx.pgdb)
         self.agent_type = agent_type
 
-        self.system_prompt = ""
+        self.master_prompt = ""
         self.enabled_tools = []
 
     async def run(self):
-        self.enabled_tools = await self.mcp.list_enabled_tools(instance_id=self.ctx.instance.id, type=self.agent_type)
+        logger.info(f"run agent: {self.agent_type}")
+        try:
+            memory_limit = self.ctx.instance.props.memory_limit or 15
+        except AttributeError:
+            memory_limit = 15
         memory = await self.memory.assemble_memory(
-            system_prompt=self.system_prompt,
-            new_input= self.ctx.message,
+            master_prompt=self.master_prompt,
             chat_messages=self.ctx.chat_messages,
-            limit=self.ctx.instance.props.memory_limit or 15,
+            limit=memory_limit,
         )
+        logger.info(f"Memory assembled: {memory}")
 
-        for _ in range(5):
+        for i in range(5):
+            logger.info(f"Running in loop number {i}")
             response = await self.ai.get_messages_completion(
                 tools=self.enabled_tools, 
                 memory=memory, 
@@ -33,7 +42,7 @@ class BaseAgent:
                 return response
 
             if response.tool_calls:
-                memory.append(response.raw_message)
+                memory.append(response)
                 for tool_call in response.tool_calls:
                     result = await self.mcp.execute_tool(tool_call)
 

@@ -87,6 +87,7 @@ chats = Table(
     Column("status", String(255), nullable=False), # TODO: Set as ENUM (Open, Closed, InQueue, Attendant, AttendantClosed)
     Column("last_message", DateTime, nullable=True),
     Column("props", JSONB, nullable=False, server_default='{}'),
+    Column("memory", JSONB, nullable=False, server_default='{}'),
     *timestamp_columns()
 )
 
@@ -103,8 +104,29 @@ message = Table(
     Column("metadata", JSONB, nullable=False, server_default='{}'),
     Column("ai_metadata", JSONB, nullable=False, server_default='{}'),
     Column("delivered_at", DateTime, nullable=True),
+    Column("memory", JSONB, nullable=False, server_default='{}'),
     Column("read_at", DateTime, nullable=True),
     Column("sent_at", DateTime, nullable=True),
+    *timestamp_columns()
+)
+
+mcp_servers = Table(
+    "mcp_servers",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
+    Column("name", String(255), nullable=False, unique=True),
+    Column("command", String(255), nullable=False),
+    Column("args", JSONB, nullable=False, server_default='[]'),
+    Column("env", JSONB, nullable=False, server_default='{}'),
+    *timestamp_columns()
+)
+
+mcp_instances = Table(
+    "mcp_instances",
+    metadata,
+    Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
+    Column("instance_id", UUID(as_uuid=True), ForeignKey("instances.id"), nullable=False),
+    Column("mcp_server_id", UUID(as_uuid=True), ForeignKey("mcp_servers.id"), nullable=False),
     *timestamp_columns()
 )
 

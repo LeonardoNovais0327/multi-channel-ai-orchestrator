@@ -1,14 +1,11 @@
 from typing import List, Dict, Optional
 from src.shared.db.db_adapter import DBType
 from src.core.tools.mcp_client import MCPServerConnection
-from src.core.tools.local import LOCAL_TOOLS
+from src.core.models.agent_context import AgentContext
 
 class MCPRegistry:
-    def __init__(self, pgdb: DBType):
-        self.pgdb = pgdb
-        
-        self.local_tools = LOCAL_TOOLS
-        
+    def __init__(self, ctx: AgentContext):
+        self.ctx = ctx
         self.mcp_servers: Dict[str, MCPServerConnection] = {}
         self.remote_tool_map = {}  # mapping: tool_name -> server_name
 
@@ -27,21 +24,8 @@ class MCPRegistry:
         instance_id: str,
         agent_type: str,
     ) -> List[dict]:
-        """Returns unified schema for local and remote tools"""
         tools_list = []
-
         instance_agent_config = await self.pgdb.get_instance_agent(instance_id, agent_type)
-        
-        # Local tools schema
-        for name, tool_def in self.local_tools.items():
-            if name not in instance_agent_config.get('disabled_local_tools', []):
-                tools_list.append({
-                    "name": tool_def.name,
-                    "description": tool_def.description,
-                    "inputSchema": tool_def.input_schema.model_dump()
-                })
-        
-        # Remote MCP tools schema
         for server_name, conn in self.mcp_servers.items():
             mcp_tools = await conn.list_tools()
             for t in mcp_tools:
@@ -55,15 +39,11 @@ class MCPRegistry:
         return tools_list
 
     async def call_tool(self, name: str, args: dict):
-        # 1. Check local tools
-        if name in self.local_tools:
-            return await self.local_tools[name].handler(**args)
-        
-        # 2. Check remote MCP tools
+        meta = self.build_mcp_metadata()
         if name in self.remote_tool_map:
             server_name = self.remote_tool_map[name]
             conn = self.mcp_servers[server_name]
-            result = await conn.call_tool(name, args)
+            result = await conn.call_tool(name, args, meta=meta)
             return result
 
         return f"Error: Tool {name} not found."
@@ -71,3 +51,21 @@ class MCPRegistry:
     async def cleanup(self):
         for conn in self.mcp_servers.values():
             await conn.cleanup()
+
+    def build_mcp_metadata(self) -> dict:
+        return {
+            "originalIdentifier": self.ctx.originalIdentifier,
+            "personIdentifier": str(self.ctx.user.id) if self.ctx.user else "",
+            "instance": {
+                "id": str(self.ctx.instance.id),
+                "name": self.ctx.instance.name,
+                "company_id": str(self.ctx.instance.company_id),
+                "props": self.ctx.instance.props
+            } if self.ctx.instance else None,
+            "conversation": {
+                "id": str(self.ctx.chat.id),
+                "status": self.ctx.chat.status,
+                "props": self.ctx.chat.props
+            } if self.ctx.chat else None,
+            "fromId": str(self.ctx.user.id) if self.ctx.user else "",
+        }

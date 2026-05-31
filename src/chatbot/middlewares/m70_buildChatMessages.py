@@ -29,8 +29,8 @@ async def middleware(ctx: AgentContext, next_step: callable):
     try:
         ctx.chat_messages = await build_chat_messages(
             instance,
-            user,
             chat,
+            user,
             messages=existing_messages
         )
         # logger.info({

@@ -1,7 +1,5 @@
-from .supervisor import SupervisorAgent
-from .sales_rep import SalesRepAgent
+from .basic import BasicAgent
 
 AGENT_MAP = {
-    "SUPERVISOR": SupervisorAgent,
-    "SALES_REP": SalesRepAgent,
+    "BASE": BasicAgent,
 }

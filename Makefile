@@ -30,4 +30,8 @@ run-test:
 restart:
 	$(MAKE) -C local-develop restart
 
-.PHONY: up down init apply generate-env serverless-offline run run-test restart migrate
+rebuild-mcp:
+	$(MAKE) -C local-develop rebuild-mcp
+
+.PHONY: up down init apply generate-env serverless-offline run run-test restart migrate rebuild-mcp
+

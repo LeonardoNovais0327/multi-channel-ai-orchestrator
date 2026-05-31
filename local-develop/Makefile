@@ -56,4 +56,9 @@ run: up init apply generate-env
 run-test: run serverless-offline
 restart: down run-test
 
-.PHONY: up down init apply generate-env serverless-offline run run-test restart migrate
+rebuild-mcp:
+	@echo "Rebuildando container mcp-server..."
+	docker compose up --build -d mcp-server
+
+.PHONY: up down init apply generate-env serverless-offline run run-test restart migrate rebuild-mcp
+

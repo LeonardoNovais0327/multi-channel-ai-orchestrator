@@ -10,10 +10,11 @@ async def build_chat_messages(
     user: User,
     messages: list[Message],
 ) -> list[CoreMessage]:
-    system_messages = build_system_messages(instance)
-    chat_messages = convert_chat_messages_to_core_ai(messages)
+    # system_messages = build_system_messages(instance)
+    # chat_messages = convert_chat_messages_to_core_ai(messages)
 
-    return system_messages + chat_messages
+    # return system_messages + chat_messages
+    return convert_chat_messages_to_core_ai(messages)
 
 
 def build_system_messages(instance: Instance) -> list[CoreMessage]:
