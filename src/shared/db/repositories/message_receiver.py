@@ -1,6 +1,7 @@
 from src.shared.db.mappers import map_channel, map_instance, map_chat
 from types import SimpleNamespace
 from src.shared.db.db_adapter import DBType
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 import json
 
@@ -26,7 +27,7 @@ class MessageReceiverRepository:
         if not user_id:
             raise Exception(f"unable to process contact {user_external_identifier}")
         
-        chat_id = await self.find_or_create_chat(user_id, instance.id)
+        chat_id = await self.find_or_create_chat(user_id, instance.id, channel.id)
         if not chat_id:
             raise Exception(f"unable to process chat for contact {user_external_identifier}")
         
@@ -90,21 +91,21 @@ class MessageReceiverRepository:
                 )
 
             await self.pgdb.execute(
-                "INSERT INTO contacts_identities (channel_id, external_identifier, contact_id) VALUES ($1, $2, $3)",
-                channel_id, user_external_identifier, contact["id"]
+                "INSERT INTO contacts_identities (channel_id, external_identifier, contact_id, company_id) VALUES ($1, $2, $3, $4)",
+                channel_id, user_external_identifier, contact["id"], company_id
             )
             return contact["id"]
 
         return contact_identity["contact_id"]
 
-    async def find_or_create_chat(self, contact_id, instance_id):
+    async def find_or_create_chat(self, contact_id, instance_id, channel_id):
         chat = await self.pgdb.fetch_row(
             "SELECT id FROM chats WHERE contact_id = $1 AND instance_id = $2 AND status = 'Open'", contact_id, instance_id
         )
         if not chat:
             chat = await self.pgdb.fetch_row(
-                "INSERT INTO chats (contact_id, instance_id, status, props) VALUES ($1, $2, $3, '{}'::jsonb) RETURNING id",
-                contact_id, instance_id, "Open"
+                "INSERT INTO chats (contact_id, instance_id, status, props, channel_id) VALUES ($1, $2, $3, '{}'::jsonb, $4) RETURNING id",
+                contact_id, instance_id, "Open", channel_id
             )
 
         return chat["id"]

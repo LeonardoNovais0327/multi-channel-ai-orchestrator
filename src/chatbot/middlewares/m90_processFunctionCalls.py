@@ -1,5 +1,6 @@
 import json
 import uuid
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 
 from src.core.models.agent_context import AgentContext
@@ -27,12 +28,16 @@ async def middleware(ctx: AgentContext, next_step: callable):
     # Check if completion has any tool calls
     tool_calls = getattr(ctx.completion, "tool_calls", None)
     if not tool_calls:
+        await ctx.agent.close_all_connections()
         return await next_step(ctx)
 
     message_repo = MessageRepository(ctx.pgdb)
-    agent = await AgentFactory.create_agent(ctx)
-    round_count = 0
+    agent = ctx.agent
+    if not agent:
+        logger.error("Agent not found in context")
+        raise ValueError("Agent not found in context")
 
+    round_count = 0
     try:
         while True:
             completion = ctx.completion
@@ -49,25 +54,22 @@ async def middleware(ctx: AgentContext, next_step: callable):
             if round_count >= 5:
                 logger.warning({
                     "msg": "Possible infinite loop detected",
-                    "chat_messages": ctx.chat_messages,
+                    # "chat_messages": ctx.chat_messages,
                 })
                 ctx.chat_messages.append(
                     CoreSystemMessage(
-                        role=LLMRole.system,
+                        role="system",
                         content="Break the loop. Respond to the user with a message to avoid infinite loops."
                     )
                 )
                 
                 # Call AI without tools to force response to user
-                completion = await agent.ai.get_messages_completion(
-                    tools=None,
-                    memory=ctx.chat_messages,
-                )
+                completion = await agent.run(with_tools=False)
                 ctx.completion = completion
                 if getattr(completion, "content", None):
                     ctx.chat_messages.append(
                         CoreAssistantMessage(
-                            role=LLMRole.assistant,
+                            role="assistant",
                             content=completion.content,
                         )
                     )
@@ -79,7 +81,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
             if getattr(completion, "content", None):
                 text_msg = Message(
                     id=str(uuid.uuid4()),
-                    actor=LLMRole.assistant,
+                    actor="assistant",
                     origin=ctx.botMessagingId,
                     destiny=ctx.userIdentifier,
                     type="text/plain",
@@ -127,7 +129,6 @@ async def middleware(ctx: AgentContext, next_step: callable):
             )
             await message_repo.save_message(ctx.chat.id, assistant_tool_msg)
 
-            # TODO: Implement Provider / sendTypingStatus / addContactExtras once they are available in Python
             logger.info({
                 "msg": "Executing tool call",
                 "tool_name": tool_name,
@@ -140,7 +141,18 @@ async def middleware(ctx: AgentContext, next_step: callable):
             except Exception as e:
                 logger.error(f"Error executing tool {tool_name}: {e}")
                 result = f"Error: {str(e)}"
-
+            
+            if isinstance(result, dict):
+                content_str = result.get("result") or result.get("text") or json.dumps(result)
+            else:
+                content_str = str(result)
+            
+            # logger.info({
+            #     "event": "mcp_tool_result",
+            #     "tool_name": tool_name,
+            #     "args": tool_args,
+            #     "result": content_str
+            # })
             # Save tool result message to database
             tool_result_msg = Message(
                 id=str(uuid.uuid4()),
@@ -148,7 +160,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
                 origin=ctx.botMessagingId,
                 destiny=ctx.userIdentifier,
                 type="text/plain",
-                content=str(result),
+                content=content_str,
                 metadata=MessageMetadata(
                     tool_call=tool_call_id
                 )
@@ -157,7 +169,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
 
             # Format and append assistant tool call and tool result messages as CoreMessages
             assistant_core_msg = CoreAssistantMessage(
-                role=LLMRole.assistant,
+                role="assistant",
                 content=[
                     {
                         "type": "tool-call",
@@ -169,31 +181,23 @@ async def middleware(ctx: AgentContext, next_step: callable):
             )
 
             tool_core_msg = CoreToolMessage(
-                role=LLMRole.tool,
-                content=[
-                    {
-                        "type": "tool-result",
-                        "result": str(result),
-                        "toolCallId": tool_call_id,
-                        "toolName": tool_name,
-                    }
-                ]
+                role="tool",
+                tool_call_id=tool_call_id,
+                name=tool_name,
+                content=content_str
             )
 
             ctx.chat_messages.extend([assistant_core_msg, tool_core_msg])
 
             # Call AI client again with updated chat messages
-            completion = await agent.ai.get_messages_completion(
-                tools=agent.enabled_tools,
-                memory=ctx.chat_messages,
-            )
+            completion = await agent.run()
             ctx.completion = completion
 
             # If completion has text response, append to memory history
             if getattr(completion, "content", None):
                 ctx.chat_messages.append(
                     CoreAssistantMessage(
-                        role=LLMRole.assistant,
+                        role="assistant",
                         content=completion.content,
                     )
                 )
@@ -202,4 +206,5 @@ async def middleware(ctx: AgentContext, next_step: callable):
         logger.error(f"Error handling function calls: {e}")
         raise e
 
+    await ctx.agent.close_all_connections()
     return await next_step(ctx)

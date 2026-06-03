@@ -121,12 +121,12 @@ def convert_to_ai_messsage(message: Message) -> CoreMessage:
     function_name = get_metadata_field("function_name")
     if role == LLMRole.system:
         return CoreSystemMessage(
-            role=LLMRole.system,
+            role="system",
             content=message.content
         )
     elif role == LLMRole.user:
         return CoreUserMessage(
-            role=LLMRole.user,
+            role="user",
             content=message.content
         )
     elif role == LLMRole.assistant:
@@ -150,7 +150,7 @@ def convert_to_ai_messsage(message: Message) -> CoreMessage:
                 }
             ]
         return CoreAssistantMessage(
-            role=LLMRole.assistant,
+            role="assistant",
             content=content_val
         )
     elif role == LLMRole.tool:
@@ -164,17 +164,12 @@ def convert_to_ai_messsage(message: Message) -> CoreMessage:
                     tool_name = json.loads(content_str).get("name", "unknown")
             except Exception:
                 pass
-        content_val = [
-            {
-                "type": "tool-result",
-                "result": message.content,
-                "toolCallId": tool_call_id,
-                "toolName": tool_name,
-            }
-        ]
+        
         return CoreToolMessage(
-            role=LLMRole.tool,
-            content=content_val
+            role="tool",
+            tool_call_id=tool_call_id,
+            name=tool_name,
+            content=message.content
         )
     else:
         raise ValueError(f"Unknown LLMRole: {role}")
@@ -318,12 +313,9 @@ def validate_and_insert_tool_responses(messages: list[CoreMessage]) -> list[Core
             if not tool_response_found:
                 updated_messages.insert(i + 1, CoreToolMessage(
                     role=LLMRole.tool,
-                    content=[{
-                        "type": "tool-result",
-                        "result": NO_TOOL_RESPONSE,
-                        "toolCallId": tool_call_id,
-                        "toolName": tool_name,
-                    }]
+                    tool_call_id=tool_call_id,
+                    name=tool_name,
+                    content=NO_TOOL_RESPONSE
                 ))
                 i += 2
                 continue

@@ -1,14 +1,17 @@
+from typing import Any
+from types import SimpleNamespace
 from src.core.engine.ai_client import AiEngine
 from src.core.tools.mcp_registry import MCPRegistry
 from src.core.memory.memory_client import MemoryClient
 from src.core.models.agent_context import AgentContext
 
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 
 logger = Logger()
 
 class BaseAgent:
-    def __init__(self, ctx: AgentContext, agent_type: str = "SUPERVISOR"):
+    def __init__(self, ctx: AgentContext, agent_type: str = "BASIC"):
         self.ctx = ctx
         self.ai = AiEngine(model=ctx.instance.props.model)
         self.mcp= MCPRegistry(ctx)
@@ -17,9 +20,19 @@ class BaseAgent:
 
         self.master_prompt = ""
         self.enabled_tools = []
+        self._connections_closed = False
 
-    async def run(self):
-        logger.info(f"run agent: {self.agent_type}")
+    async def close_all_connections(self):
+        if not self._connections_closed:
+            await self.mcp.cleanup()
+            self._connections_closed = True
+        
+    async def run(
+        self, 
+        with_tools=True
+    ) -> tuple[Any, bool]:
+    # Returns the Completion plus a flag indicating if the completion calls for tools or not
+        # logger.info(f"run agent: {self.agent_type}")
         try:
             memory_limit = self.ctx.instance.props.memory_limit or 15
         except AttributeError:
@@ -29,28 +42,17 @@ class BaseAgent:
             chat_messages=self.ctx.chat_messages,
             limit=memory_limit,
         )
-        logger.info(f"Memory assembled: {memory}")
+        # logger.info(f"Memory assembled: {memory}")
 
         for i in range(5):
-            logger.info(f"Running in loop number {i}")
+            logger.info(f"Running completion in loop number {i}")
             response = await self.ai.get_messages_completion(
-                tools=self.enabled_tools, 
+                tools=self.enabled_tools if with_tools else None, 
                 memory=memory, 
             )
+            # logger.info({"Completion Response": response.content})
 
-            if response.content:
-                return response
-
-            if response.tool_calls:
-                memory.append(response)
-                for tool_call in response.tool_calls:
-                    result = await self.mcp.execute_tool(tool_call)
-
-                    memory.append({
-                        "role": "tool",
-                        "tool_call_id": tool_call["id"],
-                        "content": str(result)
-                    })
+            return response
 
 
-        return "There was an error processing your request."
+        return SimpleNamespace(content="There was an error processing your request.")

@@ -1,4 +1,5 @@
 from src.core.models.agent_context import AgentContext
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 
 from src.chatbot.services.prompt_services import build_chat_messages 
@@ -33,12 +34,12 @@ async def middleware(ctx: AgentContext, next_step: callable):
             user,
             messages=existing_messages
         )
-        # logger.info({
-        #     "msg": "70-Chat messages built successfully",
-        #     "chat_id": str(chat.id),
-        #     "count": len(ctx.chat_messages),
-        #     "messages": ctx.chat_messages
-        # })
+        logger.info({
+            "msg": "70-Chat messages built successfully",
+            "chat_id": str(chat.id),
+            "count": len(ctx.chat_messages),
+            # "messages": ctx.chat_messages
+        })
     except Exception as e:
         logger.error(f"Error building chat messages: {e}")
         raise ValueError(f"Failed to build chat messages: {e}")

@@ -1,6 +1,7 @@
 import os
 import json
 import aiohttp
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 
 from src.shared.models.instance import Instance
@@ -44,7 +45,7 @@ class ChatProvider(IBaseProvider):
         }
 
         url = f"{self.base_url}/reply"
-        logger.info(f"Sending reply to websocket relay server: {url} with payload {payload}")
+        # logger.info(f"Sending reply to websocket relay server: {url} with payload {payload}")
 
         try:
             async with aiohttp.ClientSession() as session:

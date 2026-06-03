@@ -1,3 +1,4 @@
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools.utilities.data_classes import SNSEvent
 from typing import Any, Callable, Optional, List, Union, Dict
 from pydantic import BaseModel, ConfigDict
@@ -34,6 +35,7 @@ class AgentContext(BaseModel):
     # m70
     chat_messages: Optional[List[Message]] = None
     # m80
+    agent: Optional[Any] = None
     completion: Optional[Any] = None
     # m92
     replyMessage: Optional[str] = None

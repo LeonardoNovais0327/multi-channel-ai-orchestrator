@@ -9,7 +9,7 @@ class ContextFrameRepository:
         # TODO Later: move user context to redis
         record = await self.pgdb.fetch_row(
             """
-            SELECT c.context_document as user_doc, ch.context_document as chat_doc
+            SELECT c.memory as user_doc, ch.memory as chat_doc
             FROM chats ch
             JOIN contacts c ON ch.contact_id = c.id
             WHERE ch.id = $1

@@ -3,22 +3,24 @@ from pydantic import BaseModel, Field
 from src.shared.models.message import LLMRole
 
 class CoreSystemMessage(BaseModel):
-    role: Literal[LLMRole.system] = LLMRole.system
+    role: Literal["system"] = "system"
     content: str
     providerOptions: Optional[Dict[str, Any]] = None
 
 class CoreUserMessage(BaseModel):
-    role: Literal[LLMRole.user] = LLMRole.user
+    role: Literal["user"] = "user"
     content: str
     providerOptions: Optional[Dict[str, Any]] = None
 
 class CoreAssistantMessage(BaseModel):
-    role: Literal[LLMRole.assistant] = LLMRole.assistant
+    role: Literal["assistant"] = "assistant"
     content: Union[str, list[Dict[str, Any]]]
     providerOptions: Optional[Dict[str, Any]] = None
 
 class CoreToolMessage(BaseModel):
-    role: Literal[LLMRole.tool] = LLMRole.tool
+    role: Literal["tool"] = "tool"
+    tool_call_id: str
+    name: str
     content: Union[str, list[Dict[str, Any]]]
     providerOptions: Optional[Dict[str, Any]] = None
 

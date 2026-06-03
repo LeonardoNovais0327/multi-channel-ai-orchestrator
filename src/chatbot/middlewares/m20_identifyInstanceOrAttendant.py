@@ -1,3 +1,4 @@
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 from urllib.parse import unquote
 

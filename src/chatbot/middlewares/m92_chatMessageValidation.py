@@ -1,4 +1,5 @@
 import re
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 
 from src.core.models.agent_context import AgentContext
@@ -24,7 +25,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
     if not ctx.completion or not ctx.chat or not ctx.instance or not ctx.chat_messages:
         raise ValueError("Missing required context variables")
 
-    logger.info({"msg": "Chat completion", "data": ctx.completion, "type": type(ctx.completion)})
+    # logger.info({"msg": "Chat completion", "data": ctx.completion, "type": type(ctx.completion)})
     response = getattr(ctx.completion, "content", None)
     ctx.replyMessage = response
 

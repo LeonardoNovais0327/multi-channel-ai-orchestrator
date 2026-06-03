@@ -5,7 +5,7 @@ from src.chatbot.middlewares import (
     m60_fetchExistingMessages,
     m70_buildChatMessages,
     m80_AiCompletion,
-    # m90_processFunctionCalls,
+    m90_processFunctionCalls,
     m92_chatMessageValidation,
     # m99_checkNewerMessages,
     m100_sendSaveReply
@@ -18,7 +18,7 @@ MIDDLEWARE_STACK = [
     m60_fetchExistingMessages.middleware,
     m70_buildChatMessages.middleware,
     m80_AiCompletion.middleware,
-    # m90_processFunctionCalls.middleware,
+    m90_processFunctionCalls.middleware,
     m92_chatMessageValidation.middleware,
     # m99_checkNewerMessages.middleware,
     m100_sendSaveReply.middleware,

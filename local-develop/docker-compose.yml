@@ -53,6 +53,8 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://{POSTGRES_USER}:{POSTGRES_PASSWORD}@db:{POSTGRES_LOCAL_PORT}/{POSTGRES_DB}")
     command: "uv run python -m src.server"
 
 volumes:

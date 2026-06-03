@@ -1,6 +1,7 @@
 import uuid
 import json
 import asyncio
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 
 from src.core.models.agent_context import AgentContext
@@ -33,12 +34,12 @@ async def middleware(ctx: AgentContext, next_step: callable):
     )
 
     # Telemetry client logic if needed (placeholder)
-    if ctx.message:
-        logger.info({
-            "msg": "chat reply sent telemetry captured",
-            "message_id": ctx.message.id,
-            "reply": ctx.replyMessage
-        })
+    # if ctx.message:
+    #     logger.info({
+    #         "msg": "chat reply sent telemetry captured",
+    #         "message_id": ctx.message.id,
+    #         "reply": ctx.replyMessage
+    #     })
 
     return await next_step(ctx)
 
@@ -62,10 +63,10 @@ async def send_assistant_messages_from_string(
 
     for index, content in enumerate(message_parts):
         try:
-            if index > 0:
-                logger.info(f"Sending typing status to user: {user_identifier}")
-                # await provider.send_typing_status(user_identifier) TODO: Typing status
-                await asyncio.sleep(1.5)
+            # if index > 0:
+            #     logger.info(f"Sending typing status to user: {user_identifier}")
+            #     # await provider.send_typing_status(user_identifier) TODO: Typing status
+            #     await asyncio.sleep(1.5)
 
             # Construct message metadata
             # Map LiteLLM/OpenAI usage/response information if available

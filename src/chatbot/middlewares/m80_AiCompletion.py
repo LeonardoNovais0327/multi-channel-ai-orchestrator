@@ -1,4 +1,5 @@
 from pydantic import json_schema
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 
 from src.core.models.agent_context import AgentContext
@@ -26,47 +27,28 @@ async def middleware(ctx: AgentContext, next_step: callable):
     try:
         agent = await AgentFactory.create_agent(ctx)
         response = await agent.run()
-        
         ctx.completion = response
+        
         from src.core.models.core_messages import CoreAssistantMessage
         from src.shared.models.message import LLMRole
         if isinstance(response, str):
             raise ValueError(response)
             
+        ctx.agent = agent
         ctx.completion = response
         ctx.chat_messages.append(
             CoreAssistantMessage(
-                role=LLMRole.assistant,
+                role="assistant",
                 content=response.content or ""
             )
         )
 
-        # from types import SimpleNamespace
-        # response = SimpleNamespace(content="Ainda não implementado")
-
-        # ctx.completion = response
-        # from src.shared.models.message import Message, LLMRole, MessageMetadata
-        # from typing import Literal
-        # mock_message = Message(
-        #     id="mock_message",
-        #     origin=ctx.botMessagingId or "bot",
-        #     destiny=ctx.userIdentifier or "user",
-        #     actor=LLMRole.assistant,
-        #     content=response.content,
-        #     type="text/plain",
-        #     metadata=MessageMetadata(
-        #         message_emitter=LLMRole.assistant,
-        #         tool_call_id=None
-        #     )
-        # ) 
-        # ctx.chat_messages.append(mock_message)
-
-        logger.info({
-            "msg": "Completion generated successfully",
-            "chat_id": str(ctx.chat.id),
-            "user_id": str(ctx.user.id),
-            "completion": response
-        })
+        # logger.info({
+        #     "msg": "Completion generated successfully",
+        #     "chat_id": str(ctx.chat.id),
+        #     "user_id": str(ctx.user.id),
+        #     "completion": response
+        # })
     except Exception as e:
         logger.error(f"Error generating completion: {e}")
         raise ValueError(f"Failed to generate completion: {e}")

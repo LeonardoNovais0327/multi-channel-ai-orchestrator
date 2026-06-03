@@ -1,9 +1,12 @@
-import logging
+# pyrefly: ignore [missing-import]
 import litellm
 from typing import List
 from src.core.models.agent_context import AgentContext
 from src.shared.models.message import Message
-logger = logging.getLogger(__name__)
+# pyrefly: ignore [missing-import]
+from aws_lambda_powertools import Logger
+
+logger = Logger()
 
 class AiEngine:
     def __init__(self, model: str):
@@ -14,7 +17,7 @@ class AiEngine:
         tools,
         memory: str,
     ):
-        logger.info(f"Calling LiteLLM with model: {self.model}, tools: {len(tools) if tools else 0}")
+        # logger.info(f"Calling LiteLLM with model: {self.model}, tools: {len(tools) if tools else 0}")
         
         # Ensure messages are dicts (LiteLLM expects OpenAI format dicts)
         formatted_messages = [
@@ -45,8 +48,8 @@ class AiEngine:
             params["tools"] = formatted_tools
             
         try:
+            logger.info(f"\n\nGenerating Completion with model: {self.model}, tools: {len(params['tools'])}, messages: {len(formatted_messages)}, first message: {formatted_messages[0]["content"][:20]}, last message: {formatted_messages[-1]},\n\n")
             response = litellm.completion(**params)
-            logger.info("LiteLLM completion successful.")
             
             # Returns OpenAI-compatible message object
             return response.choices[0].message

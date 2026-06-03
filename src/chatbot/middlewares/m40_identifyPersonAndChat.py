@@ -1,4 +1,5 @@
 from src.core.models.agent_context import AgentContext
+# pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger
 
 from src.shared.db.repositories.user import UserRepository
@@ -13,7 +14,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
     instance = ctx.instance
     is_from_desk = ctx.isAttendant
 
-    logger.info({"msg": "Message and instance identified successfully", "message": message, "instance": instance, "is_from_desk": is_from_desk})
+    # logger.info({"msg": "Message and instance identified successfully", "message": message, "instance": instance, "is_from_desk": is_from_desk})
 
     if not message:
         logger.error("No message found in context")
