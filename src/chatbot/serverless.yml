@@ -65,8 +65,20 @@ plugins:
 
 functions:
   # ====================================
+  # HEALTH CHECK
+  # ====================================
+  healthCheck:
+    handler: handlers.health.handler
+    timeout: 10
+    events:
+      - httpApi:
+          path: /health
+          method: get
+
+  # ====================================
   # LISTENERS (API GATEWAY)
   # ====================================
+  # Whatsapp TODO
   whatsappWebhookHandler:
     handler: handlers.listeners.listenerMetaWhatsapp.post_handler
     timeout: 10
@@ -82,7 +94,24 @@ functions:
       - httpApi:
           path: /meta/wa-webhook
           method: get
+  # Instagram TODO
+  instagramWebhookHandler:
+    handler: handlers.listeners.listenerMetaInstagram.post_handler
+    timeout: 10
+    events:
+      - httpApi:
+          path: /meta/ig-webhook
+          method: post
 
+  instagramWebhookVerificationHandler:
+    handler: handlers.listeners.listenerMetaInstagram.get_handler
+    timeout: 10
+    events:
+      - httpApi:
+          path: /meta/ig-webhook
+          method: get
+    
+  # Websocket
   websocketWebhookHandler:
     handler: handlers.listeners.listenerWebsocket.handler
     timeout: 10
@@ -99,6 +128,6 @@ functions:
     timeout: 120
     events:
       - sqs:
-          arn: ${ssm:/${self:custom.project}/${self:provider.stage}/received_message_queue_arn}
+          arn: ${env:SQS_QUEUE_ARN, ssm:/${self:custom.project}/${self:provider.stage}/received_message_queue_arn}
           batchSize: 10
           functionResponseType: ReportBatchItemFailures

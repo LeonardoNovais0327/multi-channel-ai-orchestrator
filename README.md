@@ -55,61 +55,58 @@ The core of Project M is built around an AI Orchestrator that follows a middlewa
 
 ## Local Development
 
-We use Docker and LocalStack to emulate the AWS cloud environment and database locally.
+We use Docker, LocalStack, and `make` commands to simplify the orchestration of the local environment.
 
-1. **Start the Local Environment:**
-   Navigate to the `local-develop` directory and spin up the containers:
-   ```bash
-   cd local-develop
-   docker compose up -d
-   ```
-   *This starts a local PostgreSQL instance and LocalStack (mocking SQS and SNS).*
+### 1. Environment Variables
+Create a `.env` file in the project root containing your API keys:
+```env
+GEMINI_API_KEY=your_key_here
+OPENAI_API_KEY=your_key_here
+```
 
-2. **Run Database Migrations:**
-   With the Postgres container running, apply the schema to the local database:
-   ```bash
-   # From project root
-   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m alembic upgrade head
-   ```
+### 2. Start the Infrastructure
+From the project root, spin up the Docker containers, run Terraform on LocalStack, and generate the chatbot configuration:
+```bash
+make run
+```
+*This starts the local PostgreSQL, LocalStack (mocking SQS/SNS/SSM), applies the local Terraform setup, and automatically writes the environment configurations to `src/chatbot/.env`.*
 
-   Other useful Alembic commands:
-   ```bash
-   # Generate a new migration from schema changes
-   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m alembic revision --autogenerate -m "description"
+### 3. Run Database Migrations
+Apply the database schema using Alembic inside Docker:
+```bash
+make migrate
+```
 
-   # Check current migration version
-   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m alembic current
+### 4. Start the API Gateway Locally
+Start the serverless-offline gateway. This automatically activates your local virtual environment, resolves dependencies, and injects the proper `PYTHONPATH`:
+```bash
+make serverless-offline
+```
 
-   # Rollback one migration
-   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m alembic downgrade -1
-   ```
+*Tip: You can spin up both the infrastructure and the gateway in one command by running `make run-test`.*
 
-3. **Environment Variables:**
-   Ensure you have a `.env` file in the project root containing your API keys and local connections:
-   ```env
-   POSTGRES_USER=postgres
-   POSTGRES_PASSWORD=postgres
-   POSTGRES_DB=project_m
-   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/project_m
-   AWS_ENDPOINT_URL=http://localhost:4566
-   RECIEVE_MESSAGE_SNS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:webhook-topic
-   GEMINI_API_KEY=your_key_here
-   OPENAI_API_KEY=your_key_here
-   ```
+### 5. Test the Pipeline
+Verify the local stack by posting a test payload to the webhook handler:
+```bash
+curl -X POST http://localhost:3000/custom/ws-webhook \
+  -H "Content-Type: application/json" \
+  -d '{
+    "from": "5511999999999@wa.gw.msging.net",
+    "to": "test-instance@wa.gw.msging.net",
+    "type": "text/plain",
+    "content": "Hello!",
+    "metadata": {
+      "instance_id": "BotTeste123",
+      "phone_number": "5511999999999",
+      "name": "Test"
+    }
+  }'
+```
 
-4. **Start the API Gateway Locally:**
-   ```bash
-   cd src/chatbot
-   npx serverless offline
-   ```
-   *Exposes HTTP endpoints on `http://localhost:3000`.*
-
-5. **Test the Pipeline:**
-   ```bash
-   curl -X POST http://localhost:3000/custom/ws-webhook \
-     -H "Content-Type: application/json" \
-     -d '{"instance_id":"test","phone_number":"5511999999999","name":"Test","content":"Hello!","type":"text/plain"}'
-   ```
+### Other Makefile Targets
+- `make down`: Stop all running containers and destroy volumes.
+- `make restart`: Stop containers, spin up the entire stack, generate `.env`, and start serverless offline.
+- `make rebuild-mcp`: Rebuild and restart the MCP service container.
 
 ## Deployment
 

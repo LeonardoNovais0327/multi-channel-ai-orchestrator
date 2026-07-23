@@ -5,7 +5,7 @@ from enum import StrEnum
 class MessageChannel(StrEnum):
     CHAT = "chat.channel.novais"
     # WHATSAPP = "whatsapp.channel.novais"
-    # INSTAGRAM = "instagram.channel.novais"
+    INSTAGRAM = "instagram.channel.novais"
     # BOTMAKER = "botmaker.channel.novais"
 
 

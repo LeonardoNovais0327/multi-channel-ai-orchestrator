@@ -1,5 +1,6 @@
 import os
 import json
+# pyrefly: ignore [missing-import]
 import aiohttp
 # pyrefly: ignore [missing-import]
 from aws_lambda_powertools import Logger

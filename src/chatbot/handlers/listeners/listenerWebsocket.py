@@ -1,3 +1,4 @@
+from src.chatbot.services.channels.chat.chat_provider import ChatProvider
 import json
 import uuid
 import asyncio
@@ -39,7 +40,7 @@ async def _process_and_broadcast(payload: dict):
 
     # logger.info({"msg": "Listener websocket", "payload": payload})
 
-    original_person_identifier = str(payload["from"]).split("/")[0]
+    original_person_identifier = ChatProvider.format_identifier(str(payload["from"]).split("/")[0])
     is_attendant = "@desk.msging.net" in str(payload["from"])
     person_identifier = original_person_identifier
 
