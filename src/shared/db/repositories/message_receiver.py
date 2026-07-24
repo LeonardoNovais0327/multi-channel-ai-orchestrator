@@ -1,3 +1,4 @@
+from src.shared.models import Channel
 from src.shared.db.mappers import map_channel, map_instance, map_chat
 from types import SimpleNamespace
 from src.shared.db.db_adapter import DBType
@@ -11,14 +12,11 @@ class MessageReceiverRepository:
     def __init__(self, pgdb: DBType):
         self.pgdb = pgdb
 
-    async def ingress_logic(self, user_external_identifier, original_identifier, instance_external_identifier):
+    async def ingress_logic(self, user_external_identifier, original_identifier, instance_external_identifier, channel_type):
         instance = await self.get_instance(instance_external_identifier)
         if not instance:
             raise Exception("Instance not found")
 
-        # Send back to metadata if needed
-        channel_type = "websocket"
-        # Validate channel by company and instance
         channel = await self.get_channel(channel_type, instance.company_id, instance_external_identifier)
         if not channel:
             raise Exception(f"Channel {channel_type} not found for instance {instance.id}, company {instance.company_id}, ext_identifier {instance_external_identifier}")
@@ -37,10 +35,42 @@ class MessageReceiverRepository:
 
         return SimpleNamespace(channel=channel, instance=instance, user_id=user_id, chat_id=chat_id)
 
+    async def ingress_logic_instagram(self, channel: Channel, external_identifier: str):
+        instance = await self.get_instance_by_id(channel.instance_id)
+        if not instance:
+            raise Exception("Instance not found")
+
+        original_identifier = external_identifier.split("@")[0]
+        user_id = await self.find_or_create_user(channel.id, external_identifier, original_identifier, instance.company_id)
+        if not user_id:
+            raise Exception(f"unable to process contact {external_identifier}")
+        
+        chat_id = await self.find_or_create_chat(user_id, instance.id, channel.id)
+        if not chat_id:
+            raise Exception(f"unable to process chat for contact {original_identifier}")
+        
+        await self.pgdb.execute(
+            "UPDATE chats SET last_message = NOW() WHERE id = $1", chat_id
+        )
+
+        return SimpleNamespace(channel=channel, instance=instance, user_id=user_id, chat_id=chat_id)
+
     async def get_instance(self, instance_id):
         q = """
             SELECT id, company_id FROM instances 
             WHERE props#>>'{chat,id}'  = $1
+           """
+        instance = await self.pgdb.fetch_row(q, instance_id)
+        if not instance:
+            return None
+
+        # logger.info({"msg": "Instance found", "instance": instance})
+        return map_instance(instance)
+
+    async def get_instance_by_id(self, instance_id: str):
+        q = """
+            SELECT * FROM instances 
+            WHERE id = $1
            """
         instance = await self.pgdb.fetch_row(q, instance_id)
         if not instance:

@@ -30,6 +30,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
         instance_messaging_id=ctx.botMessagingId,
         user_identifier=ctx.userIdentifier,
         chat_id=ctx.chat.id,
+        channel=ctx.channel,
         completion=ctx.completion
     )
 
@@ -47,6 +48,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
 async def send_assistant_messages_from_string(
     pgdb,
     instance,
+    channel,
     message: str,
     instance_messaging_id: str,
     user_identifier: str,
@@ -59,7 +61,7 @@ async def send_assistant_messages_from_string(
 
     # Fetch provider instance
     provider_fn = get_provider(pgdb)
-    provider = await provider_fn(instance, user_identifier)
+    provider = await provider_fn(instance, user_identifier, channel)
 
     for index, content in enumerate(message_parts):
         try:

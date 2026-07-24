@@ -20,7 +20,8 @@ class SendMessageType(TypedDict):
 class IBaseProvider(Protocol):
     credentials_id: str
 
-    def format_identifier(self, identifier: str) -> str:
+    @staticmethod
+    def format_identifier(identifier: str) -> str:
         ...
 
     async def send_message(self, options: SendMessageType) -> Any:

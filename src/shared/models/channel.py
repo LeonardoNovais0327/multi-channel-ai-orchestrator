@@ -15,3 +15,4 @@ class Channel(BaseModel):
     provider: str
     credentials: ChannelCredentials = ChannelCredentials()
     stamp: bool
+    instance_id: uuid.UUID

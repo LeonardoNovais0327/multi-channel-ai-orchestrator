@@ -1,12 +1,19 @@
-from src.shared.models import Message
-import boto3
+import json
 import os
 import logging
+import boto3
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
 
-def broadcast_message(message: Message):
+def _default_serializer(o):
+    if isinstance(o, BaseModel):
+        return o.model_dump(by_alias=True)
+    return str(o)
+
+
+def broadcast_message(event: dict):
     """Publishes a formatted SNS notification to the configured topic."""
     client = boto3.client(
         "sns",
@@ -18,9 +25,10 @@ def broadcast_message(message: Message):
     if not topic_arn:
         raise ValueError("SNS_TOPIC_ARN environment variable is not set")
 
+    payload_str = json.dumps(event, default=_default_serializer)
+
     response = client.publish(
         TopicArn=topic_arn,
-        Message=message.model_dump_json(by_alias=True),
-        # MessageGroupId=message.metadata.unique_id or str(message.id),
+        Message=payload_str,
     )
     logger.info({"msg": "SNS notification published", "message_id": response.get("MessageId")})

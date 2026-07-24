@@ -15,4 +15,5 @@ def map_channel(row: Dict[str, Any]) -> Channel:
         provider=row["provider"],
         credentials=credentials,
         stamp=row.get("stamp", True),
+        instance_id=row["instance_id"]
     )

@@ -24,6 +24,9 @@ class EngineWrapper:
     async def close(self):
         await self.conn.close()
 
+    async def transaction(self):
+        await self.conn.transaction()
+
 
 
 async def get_connection() -> DBType:

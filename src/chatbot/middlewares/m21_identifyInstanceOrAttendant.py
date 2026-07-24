@@ -10,7 +10,7 @@ logger = Logger()
 
 async def middleware(ctx: AgentContext, next_step: callable):
     logger.append_keys(request_id=ctx.raw_record.get("messageId"))
-    logger.info({"m20-msg": "20-Message identify instance or attendant started"})
+    logger.info({"m21-msg": "21-Message identify if is attendant started"})
     message = ctx.message
     if not message:
         logger.error({"msg": "No message found in context"})
@@ -23,13 +23,8 @@ async def middleware(ctx: AgentContext, next_step: callable):
         botMessagingId = message.destiny
         contactIdentification = unquote(message.origin) # decodeURI?
 
-    instance_repo = InstanceRepository(ctx.pgdb)
+   
     try:
-        instance = await instance_repo.get_instance_for_contact(
-            bot_id= botMessagingId,
-            contact_id=contactIdentification
-        )
-        ctx.instance = instance
         ctx.botMessagingId = botMessagingId
         ctx.isAttendant = '@attendant.messaging' in message
         # logger.info({
@@ -41,7 +36,7 @@ async def middleware(ctx: AgentContext, next_step: callable):
         #     "isAttendant": ctx.isAttendant
         # })
     except Exception as e:
-        logger.error(f"Error identifying instance or attendant: {e}")
-        raise ValueError(f"Failed to identify instance or attendant: {e}")
+        logger.error(f"Error identifying if is attendant: {e}")
+        raise ValueError(f"Failed to identify if is attendant: {e}")
 
     return next_step(ctx)

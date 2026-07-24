@@ -44,6 +44,7 @@ channels = Table(
     metadata,
     Column("id", UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")),
     Column("company_id", UUID(as_uuid=True), ForeignKey("companies.id"), nullable=False),
+    Column("instance_id", UUID(as_uuid=True), ForeignKey("instances.id", ondelete="SET NULL"), nullable=True, index=True),
     Column("type", String(255), nullable=False), # TODO: Set as ENUM
     Column("provider", String(255), nullable=False), # TODO: Set as ENUM
     Column("credentials", JSONB, nullable=False, server_default='{}'),

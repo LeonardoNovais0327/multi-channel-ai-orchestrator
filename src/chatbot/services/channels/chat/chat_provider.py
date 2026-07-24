@@ -11,10 +11,14 @@ from src.chatbot.services.channels.types import IBaseProvider, SendMessageType, 
 logger = Logger()
 
 
+from typing import Optional
+from src.shared.models import Channel
+
 class ChatProvider(IBaseProvider):
-    def __init__(self, pgdb, instance: Instance):
+    def __init__(self, pgdb, instance: Instance, channel: Optional[Channel] = None):
         self.pgdb = pgdb
         self.instance = instance
+        self.channel = channel
 
         # Extract chat credentials ID from instance props
         chat_props = getattr(instance.props, "chat", {}) or {}
@@ -26,7 +30,8 @@ class ChatProvider(IBaseProvider):
         # The base URL of the websocket-chat relay server running locally or on serverless host
         self.base_url = os.getenv("WEBSOCKET_CHAT_RELAY_URL", "http://localhost:8080")
 
-    def format_identifier(self, identifier: str) -> str:
+    @staticmethod
+    def format_identifier(identifier: str) -> str:
         if identifier.endswith(MessageChannel.CHAT):
             return identifier
         return f"{identifier}@{MessageChannel.CHAT}"

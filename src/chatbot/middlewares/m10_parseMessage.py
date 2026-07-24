@@ -12,11 +12,18 @@ async def middleware(ctx: AgentContext, next_step: callable):
     logger.info({"m10-msg": "10-Message parsing started"})
     try:
         sqs_body = ctx.raw_record.get("body", "{}")
-        sns_envelope = json.loads(sqs_body)
+        sns_envelope = json.loads(sqs_body) if isinstance(sqs_body, str) else sqs_body
         sns_message = sns_envelope.get("Message", "{}")
 
+        event = json.loads(sns_message) if isinstance(sns_message, str) else sns_message
+        ctx.pre_resolved_ids = event.get("context", {})
+
         ctx.sns_notification = sns_envelope
-        ctx.message = Message.model_validate(json.loads(sns_message))
+        msg_data = event.get("message", {})
+        if isinstance(msg_data, str):
+            msg_data = json.loads(msg_data)
+
+        ctx.message = Message.model_validate(msg_data)
         # logger.info({
         #     "msg": "Successfully parsed message", 
         #     "message_id": ctx.message.id,

@@ -1,6 +1,7 @@
 from src.chatbot.middlewares import (
     m10_parseMessage,
-    m20_identifyInstanceOrAttendant,
+    m20_identifyChannel,
+    m21_identifyInstanceOrAttendant,
     m40_identifyPersonAndChat,
     m60_fetchExistingMessages,
     m70_buildChatMessages,
@@ -13,7 +14,8 @@ from src.chatbot.middlewares import (
 
 MIDDLEWARE_STACK = [
     m10_parseMessage.middleware,
-    m20_identifyInstanceOrAttendant.middleware,
+    m20_identifyChannel.middleware,
+    m21_identifyInstanceOrAttendant.middleware,
     m40_identifyPersonAndChat.middleware,
     m60_fetchExistingMessages.middleware,
     m70_buildChatMessages.middleware,

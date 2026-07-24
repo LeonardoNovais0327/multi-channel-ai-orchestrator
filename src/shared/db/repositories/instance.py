@@ -26,6 +26,16 @@ class InstanceRepository:
         return None
 
 
+    async def get_by_id(self, id: str) -> Instance:
+        q = """
+            SELECT * FROM instances 
+            WHERE id = $1
+           """
+        instance = await self.pgdb.fetch_row(q, id)
+        if not instance:
+            raise Exception("Instance not found")
+        return map_instance(instance)
+
     # AUX Calls
     async def get_instances_by_channel(self, bot_identifier: str) -> list[Instance]:
         q = """
@@ -42,3 +52,23 @@ class InstanceRepository:
             return True
         
         return phone in instance.props.whitelist
+
+    async def get_instance_by_meta_token(self, meta_token: str) -> Instance:
+        q = """
+            SELECT * FROM instances 
+            WHERE props#>>'{verify_token}'  = $1
+           """
+        instance = await self.pgdb.fetch_one(q, meta_token)
+        if not instance:
+            raise Exception("Instance not found")
+        return map_instance(instance)
+
+    async def find_by_instagram_user_id(self, instagram_user_id: str) -> Instance | None:
+        q = """
+            SELECT * FROM instances 
+            WHERE props#>>'{meta,id}' = $1 OR props#>>'{instagram,id}' = $1
+           """
+        instance = await self.pgdb.fetch_one(q, instagram_user_id)
+        if not instance:
+            return None
+        return map_instance(instance)

@@ -40,7 +40,7 @@ async def _process_and_broadcast(payload: dict):
 
     # logger.info({"msg": "Listener websocket", "payload": payload})
 
-    original_person_identifier = ChatProvider.format_identifier(str(payload["from"]).split("/")[0])
+    original_person_identifier = ChatProvider.format_identifier(identifier=str(payload["from"]).split("/")[0])
     is_attendant = "@desk.msging.net" in str(payload["from"])
     person_identifier = original_person_identifier
 
@@ -72,7 +72,8 @@ async def _process_and_broadcast(payload: dict):
         data = await message_receiver_repo.ingress_logic(
             user_external_identifier=message["from"],
             original_identifier=original_identifier,
-            instance_external_identifier=message["metadata"].get("instance_id")
+            instance_external_identifier=message["metadata"].get("instance_id"),
+            channel_type="websocket"
         )
         if not data:
             logger.error({"msg": "Instance not found", "instance_id": message["to"]})

@@ -27,8 +27,14 @@ async def middleware(ctx: AgentContext, next_step: callable):
     message_repo = MessageRepository(ctx.pgdb)
     try:
         existing_messages = await message_repo.fetch_messages(chat.id)
+        logger.info({"m60-msg": "Existing messages fetched successfully", "chat_id": str(chat.id), "count": len(existing_messages)})
         existing_messages_between_user_and_system = [msg for msg in existing_messages if msg.actor in ['user', 'assistant']]
-        current_message = [msg for msg in existing_messages if msg.id == message.id or (message.metadata.unique_id and msg.metadata.unique_id == message.metadata.unique_id)]
+        logger.info({"m60-msg": "Existing messages between user and system fetched successfully", "chat_id": str(chat.id), "count": len(existing_messages_between_user_and_system)})
+        current_message = [
+            msg for msg in existing_messages 
+            if str(msg.id) == str(message.id) or (message.metadata.unique_id and msg.metadata.unique_id == message.metadata.unique_id)
+        ]
+        logger.info({"m60-msg": "Current message found in context", "chat_id": str(chat.id), "count": len(current_message)})
 
         # logger.info({
         #     "msg": "Current message found in context", 

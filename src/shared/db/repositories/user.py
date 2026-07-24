@@ -177,3 +177,24 @@ class UserRepository:
         )
         
         return map_user(new_user_row)
+
+
+    async def find_or_create_person_by_instagram_user_id(self, personIdentifier: str):
+        contact_identity = await self.get_or_create_contact_identity(personIdentifier)
+        query = """
+                SELECT * FROM
+            """
+
+
+
+    # AUX
+    def get_or_create_contact_identity(self, external_identifier: str):
+        contact_identity = self.pgdb.fetch_row(
+            """
+                SELECT * FROM contact_identities WHERE external_identifier = $1
+            """,
+            external_identifier
+        )
+        
+        if contact_identity:
+            return map_contact_identity(contact_identity)

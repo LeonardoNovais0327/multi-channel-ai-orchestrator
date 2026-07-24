@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict
 from src.shared.db.db_adapter import DBType
 import datetime
 
-from src.shared.models import Chat, Message, Instance, User
+from src.shared.models import Chat, Message, Instance, User, Channel
 
 class AgentContext(BaseModel):
     """
@@ -19,8 +19,10 @@ class AgentContext(BaseModel):
     raw_record: Union[Dict[str, Any], Any]
     # m10
     sns_notification: Optional[SNSEvent] = None
+    pre_resolved_ids: Optional[Dict[str, str]] = None
     message: Optional[Message] = None
     # m20
+    channel: Optional[Channel] = None
     instance: Optional[Instance] = None
     botMessagingId: Optional[str] = None
     isAttendant: Optional[bool] = None
