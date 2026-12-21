@@ -8,3 +8,4 @@ python-dotenv
 litellm
 boto3
 mcp
+aiohttp

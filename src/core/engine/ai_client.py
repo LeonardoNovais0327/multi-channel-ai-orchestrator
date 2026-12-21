@@ -48,7 +48,14 @@ class AiEngine:
             params["tools"] = formatted_tools
             
         try:
-            logger.info(f"\n\nGenerating Completion with model: {self.model}, tools: {len(params['tools'])}, messages: {len(formatted_messages)}, first message: {formatted_messages[0]["content"][:20]}, last message: {formatted_messages[-1]},\n\n")
+            tool_count = len(params.get("tools", []))
+            first_content = str(formatted_messages[0].get("content", ""))[:20] if formatted_messages else ""
+            last_message = formatted_messages[-1] if formatted_messages else None
+            logger.info(
+                f"Generating Completion with model: {self.model}, tools: {tool_count}, "
+                f"messages: {len(formatted_messages)}, first message: {first_content}, "
+                f"last message: {last_message}"
+            )
             response = litellm.completion(**params)
             
             # Returns OpenAI-compatible message object

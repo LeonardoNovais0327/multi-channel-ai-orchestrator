@@ -94,7 +94,7 @@ class InstagramProvider(IBaseProvider):
             "Content-Length": str(len(data_bytes))
         }
 
-        logger.info({"url": url, "payload": payload, "headers": cleaned_headers})
+        logger.info({"url": url, "payload": payload})
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.post(url, data=data_bytes, headers=cleaned_headers) as response:
